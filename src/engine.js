@@ -592,7 +592,8 @@ function revolts(G, fi) {
     }
   });
 }
-function spyGain(G, c) { return Math.round((CITY_INCOME[c.lv] + c.port * 2 + resGold(c)) * G.factions[c.f].eco * 2); }
+/* çalınan altın: şehrin 4 turluk geliri, en az 45; casus ücretinden (30) her zaman fazla, sahibinin hazinesiyle sınırlı */
+function spyGain(G, c) { return Math.max(45, Math.round((CITY_INCOME[c.lv] + c.port * 2 + resGold(c)) * G.factions[c.f].eco * 4)); }
 function spyInfo(G, fi, ci, m) {
   var c = G.cells[ci], f = G.factions[fi], r = { ok: false, cost: SPY_COST, chance: 0, gain: 0 };
   if (!c || c.t !== 3 || c.f < 0 || c.f === fi) { r.why = 'Casus yalnız düşman şehrine'; return r; }
@@ -602,6 +603,7 @@ function spyInfo(G, fi, ci, m) {
   if (isAlly(G, fi, c.f)) r.why = 'Müttefike casus gönderilmez';
   else if (G.spyUsed && G.spyUsed[fi] === G.turn) r.why = 'Bu tur casus gönderdin';
   else if (f.gold < SPY_COST) r.why = 'Yetersiz altın';
+  else if (m === 'steal' && r.gain <= SPY_COST) r.why = 'Hazinesinde çalmaya değer altın yok';
   else r.ok = true;
   return r;
 }
