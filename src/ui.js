@@ -441,7 +441,7 @@ function startGame(e, l, fid) {
   var G = newGame({ era: e, level: l, player: fid, generals: gens, diff: save.diff == null ? 1 : save.diff, noDip: !!save.noDip, upgrades: Object.assign({}, save.upg || {}), seed: (Date.now() & 0x7fffffff) | 1 });
   enterBattle(G, freeSlot());
 }
-function resumeGame(G, slot) { setEra(G.era); enterBattle(G, slot); }
+function resumeGame(G, slot) { setEra(G.era); patchSave(G); enterBattle(G, slot); }
 function enterBattle(G, slot) {
   ART.setMapStyle(MAPS[G.mapIdx]);
   B = { G: G, slot: slot || 0, undo: [], sel: 0, view: null, reach: null, targets: [], preview: null, anim: [], phase: 'player', fast: 1, skip: false, tut: (!save.tut && G.level === 0 && G.turn === 1) ? 1 : 0 };
@@ -682,6 +682,7 @@ function cellHTML(c) {
   var kindIcon = c.t === 3 ? I.city : c.t === 4 ? I.castle : c.t === 2 ? I.wheat : c.mt ? I.mount : I.flag;
   var facts = '';
   if (c.t === 3) facts += '<span>' + I.coin + '+' + Math.round((CITY_INCOME[c.lv] + c.port * 2) * (G.factions[f] ? G.factions[f].eco : 1)) + '</span>' + (c.smith ? '<span>' + I.hammer + c.smith + '</span>' : '') + (c.port ? '<span>' + I.anchor + c.port + '</span>' : '') + '<span>' + I.shield + '+' + (8 * c.lv) + '%</span>';
+  if (c.strait) { var su = unitAt(G, c.i); facts += '<span class="' + (su && su.f !== G.player && !isAlly(G, su.f, G.player) ? 'bad' : 'good') + '">' + I.anchor + 'Boğaz' + (su && su.f !== G.player && !isAlly(G, su.f, G.player) ? ': düşman askeri gemileri durduruyor' : ': gemiler geçebilir') + '</span>'; }
   if (c.t === 3 && (c.temple || c.hall)) { var fa2 = c.f >= 0 ? ART.faith(G.factions[c.f].id) : 'kilise'; facts += '<span class="good">' + (c.temple ? I[fa2] : '') + (c.hall ? I.konak : '') + '+' + civicGold(c) + '</span>'; }
   if (c.t === 3 && c.res) facts += '<span class="res">' + (c.res === 't' ? I.scale + 'Ticaret +' + resGold(c) : c.res === 'a' ? I.coin + 'Altın madeni +' + resGold(c) : I.iron + 'Demir madeni +' + RES_IRON.d) + '</span>';
   if (c.t === 3) { var rv = revoltChance(G, c); if (rv >= 0.05) facts += '<span class="bad">' + I.fire + '%' + Math.round(rv * 100) + '</span>'; if (c.spy && c.spy.f === G.player && c.spy.until >= G.turn) facts += '<span class="good">' + I.spy + '</span>'; }
