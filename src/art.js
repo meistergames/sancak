@@ -511,6 +511,15 @@ var ART = (function () {
     }
   };
   var NAT_CUR = null;
+  var FAITH_CAMI = ['Muvahhid Halifeliği', 'Osmanlı Beyliği', 'Karamanoğulları', 'Harezmşahlar', 'Gur Sultanlığı', 'Osmanlı Devleti', 'Şam Paşalığı', 'Mısır Hidivliği', 'Trablusgarp Paşalığı', 'Tunus Beyliği', 'Türkiye', 'Fas', 'Cezayir', 'Tunus', 'Mısır'];
+  var FAITH_TAP = ['Moğol İmparatorluğu', 'Naymanlar', 'Kıpçaklar', 'Karahıtaylar', 'Kin Hanedanı', 'Batı Xia', 'Japon İmparatorluğu', 'Kore İmparatorluğu', 'Qing Hanedanı', 'Mançurya Valiliği', 'Nanjing Valiliği'];
+  /* mabet türü ülkeye göre: cami, kilise ya da tapınak */
+  function faith(fid) {
+    var nt = NAT_CUR && NAT_CUR[fid], n = nt ? nt[0] : '';
+    if (FAITH_CAMI.indexOf(n) >= 0 || (!nt && STYLE_BY_COL[fid] === 'turk')) return 'cami';
+    if (FAITH_TAP.indexOf(n) >= 0 || (!nt && (STYLE_BY_COL[fid] === 'cin' || STYLE_BY_COL[fid] === 'bozkir'))) return 'tapinak';
+    return 'kilise';
+  }
   function nation(mapName, fid) { var m = NAT[mapName]; return m && m[fid] ? { name: m[fid][0], fl: m[fid][1] } : null; }
   var LION = 'M-5 6l1-4-1-3 2-3 1-3 3-1 2 1-1 2 1 1-2 1 1 3 3 1 1 3-2 1-1-2-1 3h-2l1-3-2-1-1 2z';
   function prim(p) {
@@ -784,6 +793,10 @@ var ART = (function () {
     mUp: '<svg viewBox="0 0 24 24"><path d="M12 3l8 9h-5v9H9v-9H4z" fill="#f2c230" stroke="#6b4f00" stroke-width="1.2" stroke-linejoin="round"/></svg>',
     mDown: '<svg viewBox="0 0 24 24"><path d="M12 21l8-9h-5V3H9v9H4z" fill="#3d8bf0" stroke="#0c2f66" stroke-width="1.2" stroke-linejoin="round"/></svg>',
     mDown2: '<svg viewBox="0 0 30 24"><path d="M8 21l6.5-8.5h-4V3h-5v9.5h-4zM22 21l6.5-8.5h-4V3h-5v9.5h-4z" fill="#3d8bf0" stroke="#0c2f66" stroke-width="1.1" stroke-linejoin="round"/></svg>',
+    cami: '<svg viewBox="0 0 24 24"><path d="M5 20v-6a7 7 0 0 1 14 0v6z" fill="currentColor"/><path d="M12 4v3" stroke="currentColor" stroke-width="1.6"/><rect x="1.5" y="6" width="2.4" height="14" fill="currentColor"/><path d="M1.5 6l1.2-3 1.2 3z" fill="currentColor"/><rect x="3" y="20" width="18" height="1.6" fill="currentColor"/></svg>',
+    kilise: '<svg viewBox="0 0 24 24"><path d="M12 1v5M9.5 3.5h5" stroke="currentColor" stroke-width="1.8"/><path d="M8 21V10l4-4 4 4v11z" fill="currentColor"/><path d="M3 21v-7l5-3v10z" fill="currentColor" opacity=".7"/><path d="M21 21v-7l-5-3v10z" fill="currentColor" opacity=".7"/></svg>',
+    tapinak: '<svg viewBox="0 0 24 24"><path d="M2 9h20l-3-3H5zM4 14h16l-2-2.5H6z" fill="currentColor"/><rect x="6" y="9" width="12" height="2.5" fill="currentColor" opacity=".7"/><rect x="7" y="14" width="10" height="7" fill="currentColor" opacity=".85"/><path d="M12 2v4" stroke="currentColor" stroke-width="1.6"/></svg>',
+    konak: '<svg viewBox="0 0 24 24"><path d="M2 8l10-5 10 5z" fill="currentColor"/><rect x="3" y="9" width="18" height="2" fill="currentColor"/><path d="M5 12v7M9.5 12v7M14.5 12v7M19 12v7" stroke="currentColor" stroke-width="2"/><rect x="2" y="19.5" width="20" height="2" fill="currentColor"/></svg>',
     spy: '<svg viewBox="0 0 24 24"><path d="M4 11h16l-2-6c-.3-.8-1-1-1.7-.7L12 6 7.7 4.3C7 4 6.3 4.2 6 5z" fill="currentColor"/><rect x="2" y="11" width="20" height="2" rx="1" fill="currentColor"/><circle cx="8" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 17h2" stroke="currentColor" stroke-width="2"/></svg>',
     dagger: '<svg viewBox="0 0 24 24"><path d="M19 3l-9 9 2 2 9-9V3z" fill="currentColor"/><path d="M6 12l6 6M8 16l-4 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
     fire: '<svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z" fill="currentColor"/></svg>',
@@ -810,5 +823,5 @@ var ART = (function () {
     castle: '<svg viewBox="0 0 24 24"><path d="M3 21V9h3v3h3V9h2v3h2V9h2v3h3V9h3v12z" fill="currentColor"/></svg>',
     city: '<svg viewBox="0 0 24 24"><path d="M3 21V11h5V6h6v5h7v10z" fill="currentColor"/></svg>'
   };
-  return { setMapStyle: setMapStyle, fig: figImg, figInline: figInline, flag: flag, portrait: portrait, portraitImg: portraitImg, specInfo: specInfo, scene: scene, bImg: bImg, flagImg: flagImg, nation: nation, UI: UI, shade: shade };
+  return { setMapStyle: setMapStyle, fig: figImg, figInline: figInline, flag: flag, portrait: portrait, portraitImg: portraitImg, specInfo: specInfo, scene: scene, bImg: bImg, flagImg: flagImg, nation: nation, faith: faith, UI: UI, shade: shade };
 })();

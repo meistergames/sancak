@@ -392,7 +392,7 @@ function renderHelp() {
     sec(I.handshake, 'Diplomasi ve pazarlık', '<ul><li>Savaş ya da ittifak (' + ALLY_TURNS + ' tur, en fazla ' + MAX_ALLIES + ' müttefik). Müttefikin boş şehrine girmek ihanettir.</li><li>Pazarlık masasında her teklifi yapabilirsin. İpucu şansını gösterir; karşı taraf düşünüp cevap verir. Sana ihtiyacı ne kadar çoksa eksik teklifi o kadar kabul eder.</li><li>Gelen tekliflere <b>Pazarlık</b> ile karşı teklif verebilirsin.</li><li>Çok zayıf ülkeyi altınla <b>bağlı krallık</b> yapabilirsin; her ilhak bir sonrakini %25 pahalılaştırır.</li></ul>') +
     sec(I.crown, 'Generaller ve efsaneler', '<ul><li>Sefere en fazla ' + MAX_GENS + ' general seç. General birliğini güçlendirir; birlik yok olursa general yaralanır (3 tur, efsane 5 tur).</li><li>Efsaneler bir başarıyla sürpriz olarak katılır, her çağda kullanılır. Koşulları Generaller sekmesinde.</li></ul>') +
     sec(I.jet, 'Modern Çağ: hava saldırısı', '<p>Her tur bir kez, şehirlerinin ' + AIR_RANGE + ' hücre çevresindeki bir düşmana dokun ve uçak düğmesine bas. Karşılık gelmez; sığınaktakine yarı hasar.</p>') +
-    sec(I.spy, 'Casus, suikast ve isyan', '<ul><li><b>İsyan:</b> içinde birlik olmayan şehir ayaklanabilir. Sonradan alınmış şehirde ihtimal yüksek, baştan beri senin olanda çok düşük. Ayaklanan şehir eski sahibine döner. Son şehir ayaklanmaz. ' + I.fire + ' işareti ihtimali gösterir.</li><li><b>Casus</b> (turda bir, ' + SPY_COST + ' altın): düşman şehrine dokun, görevi seç: <b>gelir çal</b> (şehrin 4 turluk geliri, en az 45 altın) ya da <b>kışkırt</b>. Başarılı casus 3 tur orada kalır; o şehre saldırınca +%15.</li><li><b>Suikastçı</b> (turda bir, ' + ASSN_COST + ' altın): yalnız düşman generaline. Sınırdaki ve yalnız generale kolay, ülkenin ortasındaki ve korunan generale zor. Başarılıysa general dinlenmeye çekilir. Düşman şehrinde <b>sabotaj</b> da yapar: şehir seviyesini, demirciyi ya da limanı bir düşürür. Başkentte ve ülkenin içlerinde zordur.</li><li>Yakalanırsan o ülke birkaç tur seninle konuşmaz. Karargâh’ta casus, suikastçı ve diplomatları geliştirebilirsin.</li></ul>') +
+    sec(I.spy, 'Casus, suikast ve isyan', '<ul><li><b>İsyan:</b> içinde birlik olmayan şehir ayaklanabilir. Sonradan alınmış şehirde ihtimal yüksek, baştan beri senin olanda çok düşük. Ayaklanan şehir eski sahibine döner. Son şehir ayaklanmaz. ' + I.fire + ' işareti ihtimali gösterir.</li><li><b>Casus</b> (turda bir, ' + SPY_COST + ' altın): düşman şehrine dokun, görevi seç: <b>gelir çal</b> (şehrin 4 turluk geliri, en az 45 altın) ya da <b>kışkırt</b>. Başarılı casus 3 tur orada kalır; o şehre saldırınca +%15.</li><li><b>Suikastçı</b> (turda bir, ' + ASSN_COST + ' altın): yalnız düşman generaline. Sınırdaki ve yalnız generale kolay, ülkenin ortasındaki ve korunan generale zor. Başarılıysa general dinlenmeye çekilir. Düşman şehrinde <b>sabotaj</b> da yapar: şehir seviyesini, demirciyi ya da limanı bir düşürür. Başkentte ve ülkenin içlerinde zordur.</li><li><b>Cami, kilise ya da tapınak</b> (ülkene göre) ve <b>konak</b>: şehirde halkı memnun eder, her biri isyan ihtimalini yarıya indirir ve ek altın getirir (+' + CIVIC.temple.gold + ' ve +' + CIVIC.hall.gold + '). Yeni aldığın şehirde önce bunları kur.</li><li>Yakalanırsan o ülke birkaç tur seninle konuşmaz. Karargâh’ta casus, suikastçı ve diplomatları geliştirebilirsin.</li></ul>') +
     sec(I.medal, 'Kazanmak ve madalyalar', '<ul><li>Şehirlerin %60’ını al ya da bütün rakipleri yık. Bir devletin son şehrini alan, kalan bütün topraklarını (kale, tarla, arazi) da alır. Zaferden sonra istersen fethe devam edip istediğin an bitirebilirsin.</li><li>Madalyalar Karargâh’ta kalıcı geliştirmeye ve general eğitimine harcanır. Zor seviye ×1,5, bonus sefer ×1,5.</li><li>Bonus sefer, çağın bütün seferleri kazanılınca açılır. 3 kayıt yerin var.</li></ul>');
 }
 function renderSettings() {
@@ -682,6 +682,7 @@ function cellHTML(c) {
   var kindIcon = c.t === 3 ? I.city : c.t === 4 ? I.castle : c.t === 2 ? I.wheat : c.mt ? I.mount : I.flag;
   var facts = '';
   if (c.t === 3) facts += '<span>' + I.coin + '+' + Math.round((CITY_INCOME[c.lv] + c.port * 2) * (G.factions[f] ? G.factions[f].eco : 1)) + '</span>' + (c.smith ? '<span>' + I.hammer + c.smith + '</span>' : '') + (c.port ? '<span>' + I.anchor + c.port + '</span>' : '') + '<span>' + I.shield + '+' + (8 * c.lv) + '%</span>';
+  if (c.t === 3 && (c.temple || c.hall)) { var fa2 = c.f >= 0 ? ART.faith(G.factions[c.f].id) : 'kilise'; facts += '<span class="good">' + (c.temple ? I[fa2] : '') + (c.hall ? I.konak : '') + '+' + civicGold(c) + '</span>'; }
   if (c.t === 3 && c.res) facts += '<span class="res">' + (c.res === 't' ? I.scale + 'Ticaret +' + resGold(c) : c.res === 'a' ? I.coin + 'Altın madeni +' + resGold(c) : I.iron + 'Demir madeni +' + RES_IRON.d) + '</span>';
   if (c.t === 3) { var rv = revoltChance(G, c); if (rv >= 0.05) facts += '<span class="bad">' + I.fire + '%' + Math.round(rv * 100) + '</span>'; if (c.spy && c.spy.f === G.player && c.spy.until >= G.turn) facts += '<span class="good">' + I.spy + '</span>'; }
   if (c.t === 4) facts += '<span>' + I.shield + '+' + Math.round(CASTLE_DEF[c.lv] * 100) + '%</span>';
@@ -699,7 +700,10 @@ function cellHTML(c) {
     up('city', I.city, 'Şehir', upgradeInfo(G, c, 'city'));
     up('smith', I.hammer, 'Demirci', upgradeInfo(G, c, 'smith'));
     up('port', I.anchor, 'Liman', upgradeInfo(G, c, 'port'));
+    var fa = ART.faith(G.factions[f].id);
+    civ('temple', I[fa], FAITH_NAME[fa]); civ('hall', I.konak, HALL_NAME[G.era] || 'Konak');
   }
+  function civ(what, icon, label) { var info = upgradeInfo(G, c, what); if (info) tiles.push(tile('data-up="' + what + '"', '<span class="ri">' + icon + '</span>', label, costTag(info.g, info.i) + '<em class="tb">+' + CIVIC[what].gold + I.coin + '</em>', info)); }
   if (c.t === 4) up('castle', I.castle, 'Kale', upgradeInfo(G, c, 'castle'));
   if (c.t === 2) up('farm', I.wheat, 'Sulama', upgradeInfo(G, c, 'farm'));
   if (c.t === 1 && !unitAt(G, c.i)) TOWERS.forEach(function (tt) { var ti = towerInfo(G, c, f, tt); tiles.push(tile('data-tower="' + tt + '"', '<span class="rf">' + ART.figInline(tt, cols) + '</span>', UT[tt].name, costTag(ti.g, ti.i) + '<em class="bt">' + I.hourglass.replace('<svg', '<svg width="12" height="12"') + UT[tt].build + '</em>', ti)); });
@@ -712,7 +716,8 @@ function cellHTML(c) {
   }
   return s;
 }
-var UP_FX = { city: 'Gelir ve savunma arttı', smith: 'Demirci geliştirildi', port: 'Liman geliştirildi', castle: 'Kale güçlendi', farm: 'Tarla sulandı' };
+var FAITH_NAME = { cami: 'Cami', kilise: 'Kilise', tapinak: 'Tapınak' }, HALL_NAME = ['Konak', 'Hükümet konağı', 'Belediye'];
+var UP_FX = { temple: 'Halk memnun, gelir arttı', hall: 'Halk memnun, gelir arttı', city: 'Gelir ve savunma arttı', smith: 'Demirci geliştirildi', port: 'Liman geliştirildi', castle: 'Kale güçlendi', farm: 'Tarla sulandı' };
 function renderPanel() {
   var el = $('#panel');
   var html = B && B.phase === 'player' ? panelHTML() : '';

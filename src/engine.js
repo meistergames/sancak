@@ -365,6 +365,9 @@ var RES = {
   'Uzak Doğu 1904': { Qingdao: 't', Busan: 't', Osaka: 't', Harbin: 't', Hangzhou: 't', 'Blagoveşçensk': 'a', Pyongyang: 'd' },
   'Güney Amerika': { Rosario: 't', Guayaquil: 't', Barranquilla: 't', Recife: 't', 'Asunción': 't', Manaus: 't', 'Belo Horizonte': 'a', Cochabamba: 'a', Georgetown: 'a', Antofagasta: 'd', Maracaibo: 'd' }
 };
+/* halk yapıları: gelir ve memnuniyet (isyan ihtimali her biriyle yarıya iner) */
+var CIVIC = { temple: { g: 60, i: 0, gold: 3 }, hall: { g: 90, i: 4, gold: 5 } };
+function civicGold(c) { return (c.temple ? CIVIC.temple.gold : 0) + (c.hall ? CIVIC.hall.gold : 0); }
 var RES_GOLD = { t: 8, a: 12, d: 0 }, RES_IRON = { t: 0, a: 0, d: 3 };
 function resGold(c) { return c.res ? RES_GOLD[c.res] + (c.res === 't' && c.port ? 4 : 0) : 0; }
 
@@ -374,8 +377,8 @@ function income(G, fi) {
   G.cells.forEach(function (c) {
     if (c.f !== fi || !c.t) return;
     if (c.t === 3) {
-      if (c.fresh) { g += (CITY_INCOME[c.lv] + c.port * 2 + resGold(c)) / 10; return; }
-      g += CITY_INCOME[c.lv] + resGold(c); food += 1; iron += c.smith + (c.res ? RES_IRON[c.res] : 0); g += c.port * 2;
+      if (c.fresh) { g += (CITY_INCOME[c.lv] + c.port * 2 + resGold(c) + civicGold(c)) / 10; return; }
+      g += CITY_INCOME[c.lv] + resGold(c) + civicGold(c); food += 1; iron += c.smith + (c.res ? RES_IRON[c.res] : 0); g += c.port * 2;
     }
     if (c.t === 2) food += FARM_FOOD[c.lv] + upg(G, fi, 'tarim');
   });
@@ -578,6 +581,8 @@ function revoltChance(G, c) {
   var p = own ? 0.01 : Math.max(0.01, 0.06 - 0.005 * held);
   if (G.factions[c.f].food <= 0) p += 0.04;
   if (incited(G, c)) p += own ? 0.15 : 0.30;
+  if (c.temple) p *= 0.5;
+  if (c.hall) p *= 0.5;
   return p;
 }
 function revolts(G, fi) {
@@ -759,7 +764,7 @@ function power(G, fi) {
   return Math.max(1, n);
 }
 function cellValue(G, c) {
-  if (c.t === 3) return 60 + 25 * c.lv + 20 * c.smith + 15 * c.port + (c.res ? 45 : 0);
+  if (c.t === 3) return 60 + 25 * c.lv + 20 * c.smith + 15 * c.port + (c.res ? 45 : 0) + (c.temple ? 15 : 0) + (c.hall ? 20 : 0);
   if (c.t === 4) return 45 + 15 * c.lv;
   return 0;
 }
@@ -1102,6 +1107,9 @@ function upgradeInfo(G, c, what) {
   if (what === 'city') { if (c.lv >= 6) return null; return mk(CITY_COST[c.lv + 1], CITY_IRON[c.lv + 1], c.lv + 1); }
   if (what === 'castle') { if (c.lv >= 4) return null; return mk(CASTLE_COST[c.lv + 1], CASTLE_IRON[c.lv + 1], c.lv + 1); }
   if (what === 'farm') { if (c.lv >= 2) return null; return mk(FARM_COST, 0, 2); }
+  // halk yapıları: mabet (cami/kilise/tapınak) ve konak; tek seviye, isyanı yarıya indirir, gelir getirir
+  if (what === 'temple') { if (c.t !== 3 || c.temple) return null; return mk(CIVIC.temple.g, 0, 1); }
+  if (what === 'hall') { if (c.t !== 3 || c.hall) return null; var h = mk(CIVIC.hall.g, CIVIC.hall.i, 1); if (c.lv < 2) { h.ok = false; h.why = 'Şehir seviyesi 2 olmalı'; } return h; }
   if (what === 'smith') {
     if (c.smith >= 3) return null;
     var r = mk(SMITH_COST[c.smith + 1], SMITH_IRON[c.smith + 1], c.smith + 1);
@@ -1121,7 +1129,7 @@ function upgrade(G, ci, what) {
   var c = G.cells[ci], f = G.factions[c.f], u = upgradeInfo(G, c, what);
   if (!u || !u.ok) return false;
   pay(f, u.g, u.i);
-  if (what === 'smith') c.smith++; else if (what === 'port') c.port++; else c.lv++;
+  if (what === 'smith') c.smith++; else if (what === 'port') c.port++; else if (what === 'temple') c.temple = 1; else if (what === 'hall') c.hall = 1; else c.lv++;
   G.log.push({ t: 'build', c: ci, what: what, f: c.f });
   return true;
 }
@@ -1337,6 +1345,10 @@ function aiEconomy(G, fi) {
     var si = upgradeInfo(G, c, 'smith');
     if (c.cap && si && si.ok && f.gold - si.g >= 40) upgrade(G, c.i, 'smith');
     if (G.navy && c.coast && !c.port && f.gold > 120 && !cities.some(function (x) { return x.port; })) upgrade(G, c.i, 'port');
+    // isyan riski olan şehre mabet, zenginse konak; çok zenginse gelir için de yapar
+    var rv = revoltChance(G, c);
+    if (!c.temple && (rv >= 0.03 || f.gold > 260) && f.gold - CIVIC.temple.g >= 40) upgrade(G, c.i, 'temple');
+    if (!c.hall && (rv >= 0.05 || f.gold > 320) && f.gold - CIVIC.hall.g >= 60) upgrade(G, c.i, 'hall');
   });
   G.cells.forEach(function (c) {
     if (c.f === fi && c.t === 4 && threatened(c)) { var ci = upgradeInfo(G, c, 'castle'); if (ci && ci.ok && f.gold - ci.g >= 20) upgrade(G, c.i, 'castle'); }
@@ -1476,5 +1488,5 @@ function runAI(G, fi, R) { var it = aiTurn(G, fi, R); while (!it.next().done) { 
 if (typeof module !== 'undefined') module.exports = {
   setMaps: function (m) { MAPS = m; }, newGame: newGame, endTurn: endTurn, runAI: runAI, aiTurn: aiTurn, reach: reach, moveUnit: moveUnit,
   attack: attack, canAttack: canAttack, predict: predict, recruit: recruit, upgrade: upgrade, upgradeInfo: upgradeInfo, recruitInfo: recruitInfo,
-  assignGeneral: assignGeneral, income: income, annexInfo: annexInfo, answerDeal: answerDeal, dealHint: dealHint, dealNeed: dealNeed, annex: annex, isAlly: isAlly, allyCount: allyCount, makeAlly: makeAlly, proposeDeal: proposeDeal, applyDeal: applyDeal, aiOffer: aiOffer, cedeCell: cedeCell, power: power, morale: morale, moraleInfo: moraleInfo, MORALE: MORALE, MORALE_UP: MORALE_UP, LEGENDS: LEGENDS, MAX_GENS: MAX_GENS, ROLE_TYPE: ROLE_TYPE, SKILLS: SKILLS, armyCap: armyCap, armySize: armySize, UPGRADES: UPGRADES, DIFF_MEDAL: DIFF_MEDAL, ANNEX_STEP: ANNEX_STEP, cityShare: cityShare, buildTower: buildTower, trade: trade, tradeInfo: tradeInfo, towerInfo: towerInfo, TOWERS: TOWERS, TRADE_MAX: TRADE_MAX, unitAt: unitAt, GENERALS: GENERALS, LEVELS: LEVELS, canAir: canAir, airStrike: airStrike, spyInfo: spyInfo, RES: RES, resGold: resGold, RES_IRON: RES_IRON, sabInfo: sabInfo, sabotage: sabotage, sendSpy: sendSpy, assnInfo: assnInfo, assassinate: assassinate, revoltChance: revoltChance, angry: angry, SPY_COST: SPY_COST, ASSN_COST: ASSN_COST, airReady: airReady, airDmg: airDmg, AIR_RANGE: AIR_RANGE, ERA_LEVELS: ERA_LEVELS, levelsOf: levelsOf, setEra: setEra, supplied: supplied, UT: UT, starsFor: starsFor, rng: rng
+  assignGeneral: assignGeneral, income: income, annexInfo: annexInfo, answerDeal: answerDeal, dealHint: dealHint, dealNeed: dealNeed, annex: annex, isAlly: isAlly, allyCount: allyCount, makeAlly: makeAlly, proposeDeal: proposeDeal, applyDeal: applyDeal, aiOffer: aiOffer, cedeCell: cedeCell, power: power, morale: morale, moraleInfo: moraleInfo, MORALE: MORALE, MORALE_UP: MORALE_UP, LEGENDS: LEGENDS, MAX_GENS: MAX_GENS, ROLE_TYPE: ROLE_TYPE, SKILLS: SKILLS, armyCap: armyCap, armySize: armySize, UPGRADES: UPGRADES, DIFF_MEDAL: DIFF_MEDAL, ANNEX_STEP: ANNEX_STEP, cityShare: cityShare, buildTower: buildTower, trade: trade, tradeInfo: tradeInfo, towerInfo: towerInfo, TOWERS: TOWERS, TRADE_MAX: TRADE_MAX, unitAt: unitAt, GENERALS: GENERALS, LEVELS: LEVELS, canAir: canAir, airStrike: airStrike, spyInfo: spyInfo, CIVIC: CIVIC, civicGold: civicGold, RES: RES, resGold: resGold, RES_IRON: RES_IRON, sabInfo: sabInfo, sabotage: sabotage, sendSpy: sendSpy, assnInfo: assnInfo, assassinate: assassinate, revoltChance: revoltChance, angry: angry, SPY_COST: SPY_COST, ASSN_COST: ASSN_COST, airReady: airReady, airDmg: airDmg, AIR_RANGE: AIR_RANGE, ERA_LEVELS: ERA_LEVELS, levelsOf: levelsOf, setEra: setEra, supplied: supplied, UT: UT, starsFor: starsFor, rng: rng
 };

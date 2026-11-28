@@ -674,3 +674,4 @@ p.bad { color: #ff8a6a; }
 .facts .bad { color: #ff8a6a; } .facts .good { color: #e8c977; }
 .facts .res { color: #e8c977; white-space: nowrap; }
 .mapback { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; width: auto; padding: 12px 26px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+.tile em.tb { display: inline-flex; align-items: center; gap: 2px; font-style: normal; color: #9fd08a; } .tile em.tb svg { width: 12px; height: 12px; }
