@@ -2,7 +2,7 @@
 
 Avrupa haritasında **sıra tabanlı** strateji oyunu. Şehirlerini büyüt, tarlalarını sula, demirci ve liman kur, ordunu generallerinle yönet, bütün rakipleri yık.
 
-**Oyna:** depo herkese açık olduğunda https://mehmetustattsc.github.io/sancak/ (GitHub Pages ücretsiz planda yalnız açık depolarda çalışır).
+**Oyna:** depo herkese açık olduğunda https://meistergames.github.io/sancak/ (GitHub Pages ücretsiz planda yalnız açık depolarda çalışır).
 Telefonda tarayıcı menüsünden "Ana ekrana ekle" ile uygulama gibi kurulur, ilk açılıştan sonra internetsiz de çalışır.
 
 ## Durum (sürüm 0.7)
