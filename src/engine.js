@@ -350,6 +350,8 @@ function newGame(o) {
     f.gold += 25 * h;
     var bases = G.cells.filter(function (c) { return c.f === fi && c.t >= 3; });
     for (var k = 0; k < Math.round(h); k++) {
+      // ordu sınırında en az 3 kişilik yer kalsın ki ilk tur asker alınabilsin; kalanı altın olarak verilir
+      if (armySize(G, fi) > armyCap(G, fi) - 4) { f.gold += 30; continue; }
       var spot = null;
       bases.forEach(function (b, bi) { b.nb.forEach(function (j) {
         var n = G.cells[j]; if (!n.t || n.f !== fi || unitAt(G, j)) return;

@@ -236,6 +236,7 @@ console.log('✓ senaryo seçenekleri');
   assert(E.lastStand(g, P) && Math.abs(E.terrainMul(g, c, u) / many - E.LAST_DEF) < 1e-9, 'son direniş savunması');
   const M = JSON.parse(require('fs').readFileSync(__dirname + '/../src/maps.json', 'utf8'));
   for (const n in E.HANDI) { const m = M.find(x => x.name === n); assert(m && Object.keys(E.HANDI[n]).every(f => m.factions.includes(f)), 'denge tablosu haritayla uyuşmalı: ' + n); }
+  [0, 1, 2].forEach(era => E.levelsOf(era).forEach((L, level) => { const g = E.newGame({ era, level, player: M[L.map].factions[0], generals: [], seed: 5 }); g.factions.forEach((f, i) => assert(E.armySize(g, i) < E.armyCap(g, i), 'başlangıçta asker alınabilmeli: ' + M[L.map].name + ' ' + f.id)); }));
   console.log('✓ son direniş, uzayan cephe, denge tablosu'); }
 { // her generalin kendi yeteneği
   const sk = E.GENERALS.map(g => g.skill); assert(new Set(sk).size === 12 && sk.every(k => E.SKILLS[k]), '12 ayrı yetenek');
