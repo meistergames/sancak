@@ -789,19 +789,16 @@ function renderPanel() {
 }
 /* ---------- diplomasi ---------- */
 function relTag(G, fi) {
-  if (isAlly(G, G.player, fi)) return '<span class="tag good">' + I.handshake + allyLeft(G, G.player, fi) + '</span>';
-  return '<span class="tag bad">' + I.sword + '</span>';
+  if (isAlly(G, G.player, fi)) return '<span class="tag good">' + I.handshake + allyLeft(G, G.player, fi) + ' tur</span>';
+  return '<span class="tag bad">' + I.sword + 'Savaş</span>';
 }
-/* diplomasi ve tekliflerde: kendi ekonomin ve haritanın güncel hali (dokununca büyür) */
+/* diplomasi ve tekliflerde: kendi ekonomin ve haritanın güncel hali (haritaya dokununca büyür) */
 function statusHTML() {
-  var G = B.G, P = G.player, f = G.factions[P], inc = income(G, P), cs = cityShare(G, P);
-  var sm = function (ic) { return ic.replace('<svg', '<svg width="16" height="16"'); };
+  var G = B.G, P = G.player, f = G.factions[P], inc = income(G, P), cs = cityShare(G, P), net = Math.round(inc.food - inc.up);
+  var cell = function (ic, v, sub) { return '<span>' + ic + '<b>' + v + '</b><i>' + sub + '</i></span>'; };
   return '<div class="dstat"><canvas id="dMini" aria-label="Harita"></canvas><div class="dres">' +
-    '<span>' + sm(I.coin) + '<b>' + Math.floor(f.gold) + '</b><i>+' + Math.round(inc.g) + '</i></span>' +
-    '<span>' + sm(I.food) + '<b>' + Math.floor(f.food) + '</b><i>' + ((inc.food - inc.up) >= 0 ? '+' : '') + Math.round(inc.food - inc.up) + '</i></span>' +
-    '<span>' + sm(I.iron) + '<b>' + Math.floor(f.iron) + '</b><i>+' + Math.round(inc.iron) + '</i></span>' +
-    '<span>' + sm(I.city) + '<b>' + cs.mine + '</b><i>/' + cs.all + '</i></span>' +
-    '<span>' + sm(I.sword) + '<b>' + armySize(G, P) + '</b><i>/' + armyCap(G, P) + '</i></span></div></div>';
+    cell(I.coin, Math.floor(f.gold), '+' + Math.round(inc.g)) + cell(I.food, Math.floor(f.food), (net >= 0 ? '+' : '') + net) + cell(I.iron, Math.floor(f.iron), '+' + Math.round(inc.iron)) +
+    cell(I.city, cs.mine, '/' + cs.all) + cell(I.sword, armySize(G, P), '/' + armyCap(G, P)) + '</div></div>';
 }
 function wireStatus() {
   var cv = $('#dMini'); if (!cv) return;
@@ -811,17 +808,21 @@ function wireStatus() {
 }
 function dipMenu() {
   var G = B.G, P = G.player, pp = power(G, P);
-  var rows = G.factions.map(function (f, fi) {
-    if (fi === P || !f.alive) return '';
-    var cities = G.cells.filter(function (c) { return c.t === 3 && c.f === fi; }).length, rel = power(G, fi) / pp;
-    return '<button class="drow" data-fi="' + fi + '">' + ART.flag(f.id) + '<span class="dn">' + factionName(G, fi) + '</span>' +
-      '<span class="dm"><span>' + I.city + cities + '</span><span class="pw"><i style="width:' + Math.min(100, Math.round(rel * 50)) + '%"></i></span></span>' + relTag(G, fi) +
-      (G.distrust[fi] > G.turn ? '<span class="tag bad" title="İhanet etti">!</span>' : '') + (annexInfo(G, P, fi).ok || /altın/.test(annexInfo(G, P, fi).why) ? '<span class="tag gold">' + I.crown + '</span>' : '') + '</button>';
-  }).join('');
-  modal('<div class="topbar"><h2>Diplomasi</h2><span class="tag ' + (allyCount(G, P) >= MAX_ALLIES ? 'bad' : '') + '">' + I.handshake + allyCount(G, P) + '/' + MAX_ALLIES + '</span></div>' + statusHTML() +
+  var list = G.factions.map(function (f, fi) { return { f: f, fi: fi, rel: power(G, fi) / pp }; })
+    .filter(function (o) { return o.fi !== P && o.f.alive; }).sort(function (a, b) { return b.rel - a.rel; });
+  var row = function (o) {
+    var fi = o.fi, cities = G.cells.filter(function (c) { return c.t === 3 && c.f === fi; }).length, an = annexInfo(G, P, fi);
+    var word = o.rel > 1.25 ? ['güçlü', 'hi'] : o.rel < 0.8 ? ['zayıf', 'lo'] : ['denk', 'eq'];
+    return '<button class="drow" data-fi="' + fi + '">' + ART.flag(o.f.id) + '<span class="dn">' + factionName(G, fi) + '</span>' +
+      (isAlly(G, P, fi) ? relTag(G, fi) : '<span class="chev">›</span>') +
+      '<span class="dm"><span>' + I.city + cities + '</span><span class="pw ' + word[1] + '"><i style="width:' + Math.min(100, Math.round(o.rel * 50)) + '%"></i><u></u></span><em class="' + word[1] + '">' + word[0] + '</em>' +
+      (G.distrust[fi] > G.turn ? '<em class="hi">hain</em>' : '') + (an.ok || /altın/.test(an.why) ? '<em class="gold">' + I.crown + 'bağlanabilir</em>' : '') + '</span></button>';
+  };
+  var group = function (title, items) { return items.length ? '<div class="eyebrow">' + title + '</div><div class="drows">' + items.map(row).join('') + '</div>' : ''; };
+  var ally = function (o) { return isAlly(G, P, o.fi); };
+  modal('<div class="topbar"><h2>Diplomasi</h2><button class="back" id="dClose" aria-label="Kapat">✕</button></div>' + statusHTML() +
     (G.distrust[P] > G.turn ? '<p class="bad">İhanetin yüzünden ' + (G.distrust[P] - G.turn) + ' tur kimse ittifak kurmaz.</p>' : '') +
-    '<div class="drows">' + rows + '</div><p class="muted small">Çubuk, ülkenin gücünün seninkine oranı. Bir ülkeye dokun: pazarlık masası açılır.</p>' +
-    '<div class="row"><button class="btn ghost" id="dClose">Kapat</button></div>');
+    group('Müttefikler ' + allyCount(G, P) + '/' + MAX_ALLIES, list.filter(ally)) + group('Savaştakiler', list.filter(function (o) { return !ally(o); })), 'dip');
   wireStatus();
   $('#dClose').onclick = closeModal;
   document.querySelectorAll('[data-fi]').forEach(function (b) { b.onclick = function () { SFX.tap(); dealTable(+b.dataset.fi); }; });
@@ -830,28 +831,31 @@ function dealTable(fi, preset) {
   var G = B.G, P = G.player;
   var deal = preset || { give: { gold: 0, food: 0, iron: 0, cells: [] }, get: { gold: 0, food: 0, iron: 0, cells: [] }, ally: !isAlly(G, P, fi) };
   var STEP = { gold: 10, food: 10, iron: 1 };
-  function side(key, owner) {
-    var b = deal[key], f = G.factions[owner];
-    var res = ['gold', 'food', 'iron'].map(function (r) {
-      var icon = r === 'gold' ? I.coin : r === 'food' ? I.food : I.iron;
-      return '<div class="stp">' + icon + '<button data-k="' + key + '" data-r="' + r + '" data-d="-1">−</button><b>' + (b[r] || 0) + '</b><button data-k="' + key + '" data-r="' + r + '" data-d="1">+</button><i>/' + Math.floor(f[r]) + '</i></div>';
-    }).join('');
-    var cells = G.cells.filter(function (c) { return tradable(G, c, owner); }).map(function (c) {
-      var on = b.cells.indexOf(c.i) >= 0;
-      return '<button class="cchip' + (on ? ' on' : '') + '" data-k="' + key + '" data-c="' + c.i + '">' + (c.t === 3 ? I.city : I.castle) + esc(c.nm || (c.t === 3 ? 'Şehir' : 'Kale')) + '<em>' + c.lv + '</em></button>';
-    }).join('');
-    return res + (cells ? '<div class="cchips">' + cells + '</div>' : '<p class="muted small">Verilebilecek şehir yok</p>');
-  }
+  var hold = 0, openC = deal.give.cells.length + deal.get.cells.length > 0;
+  var stepper = function (key, r) {
+    var v = deal[key][r] || 0, max = Math.floor(G.factions[key === 'give' ? P : fi][r]);
+    return '<div class="stp' + (v ? ' on' : '') + '"><button data-k="' + key + '" data-r="' + r + '" data-d="-1"' + (v ? '' : ' disabled') + ' aria-label="Azalt">−</button><span><b>' + v + '</b><i>/' + max + '</i></span><button data-k="' + key + '" data-r="' + r + '" data-d="1"' + (v < max ? '' : ' disabled') + ' aria-label="Artır">+</button></div>';
+  };
+  var chips = function (key, owner) {
+    return '<div class="cchips">' + (G.cells.filter(function (c) { return tradable(G, c, owner); }).map(function (c) {
+      var on = deal[key].cells.indexOf(c.i) >= 0;
+      return '<button class="cchip' + (on ? ' on' : '') + '" data-k="' + key + '" data-c="' + c.i + '">' + (c.t === 3 ? I.city : I.castle) + '<span>' + esc(c.nm || (c.t === 3 ? 'Şehir' : 'Kale')) + '</span><em>' + c.lv + '</em></button>';
+    }).join('') || '<p class="muted small">Verilebilecek yer yok</p>') + '</div>';
+  };
   function draw() {
     var r = proposeDeal(G, P, fi, deal), ally = isAlly(G, P, fi), h = dealHint(G, P, fi, deal);
+    var sc = $('#modal .mbox.deal') ? $('#modal .mbox.deal').scrollTop : 0, nC = deal.give.cells.length + deal.get.cells.length;
     var blocked = r.why && r.score === undefined;   // kaynak yetmiyor ya da başkent gibi verilemez şey
     modal('<div class="topbar"><button class="back" id="tBack" aria-label="Geri">' + I.back + '</button><div class="dh">' + ART.flag(G.factions[fi].id) + '<b>' + factionName(G, fi) + '</b></div>' + relTag(G, fi) + '</div>' + statusHTML() +
-      '<label class="atog' + (deal.ally ? ' on' : '') + '" id="tAlly">' + I.handshake + '<span>' + (ally ? 'İttifakı uzat (' + ALLY_TURNS + ' tur)' : 'İttifak kur (' + ALLY_TURNS + ' tur)') + '</span><i></i></label>' +
+      '<label class="atog' + (deal.ally ? ' on' : '') + '" id="tAlly">' + I.handshake + '<span>' + (ally ? 'İttifakı uzat' : 'İttifak') + ' <em>' + ALLY_TURNS + ' tur</em></span><i></i></label>' +
+      '<div class="dtab"><div class="dhd"><span>Sen verirsin</span><span>O verir</span></div>' +
+      [['gold', I.coin], ['food', I.food], ['iron', I.iron]].map(function (r) { return '<div class="dline">' + stepper('give', r[0]) + r[1] + stepper('get', r[0]) + '</div>'; }).join('') +
+      '<details class="dcit"' + (openC ? ' open' : '') + '><summary>' + I.city + 'Şehir ve kale<em>' + (nC ? nC + ' seçili' : '') + '</em></summary><div class="dcols">' + chips('give', P) + chips('get', fi) + '</div></details></div>' +
       annexHTML(fi) +
-      '<div class="dcols"><div class="dcol"><div class="eyebrow">Sen verirsin</div>' + side('give', P) + '</div>' +
-      '<div class="dcol"><div class="eyebrow">O verir</div>' + side('get', fi) + '</div></div>' +
-      '<div class="verdict ' + (blocked ? 'bad' : ['bad', 'bad', 'mid', 'good'][h.lvl + 2]) + '">' + (blocked ? '✕ ' + esc(r.why) : ['Çok düşük, büyük ihtimalle reddeder', 'Zor, ama ihtiyacı varsa düşünür', 'Pazarlığa açık', '✓ Büyük ihtimalle kabul eder'][h.lvl + 2]) + '</div>' +
-      '<div class="row"><button class="btn ghost" id="tClear">Temizle</button><button class="btn" id="tGo"' + (blocked ? ' disabled' : '') + '>Teklif et</button></div>', 'deal');
+      '<div class="sfoot"><div class="verdict ' + (blocked ? 'bad' : ['bad', 'bad', 'mid', 'good'][h.lvl + 2]) + '">' + (blocked ? '✕ ' + esc(r.why) : ['Çok düşük, büyük ihtimalle reddeder', 'Zor, ama ihtiyacı varsa düşünür', 'Pazarlığa açık', '✓ Büyük ihtimalle kabul eder'][h.lvl + 2]) + '</div>' +
+      '<div class="row"><button class="btn ghost" id="tClear">Temizle</button><button class="btn" id="tGo"' + (blocked ? ' disabled' : '') + '>Teklif et</button></div></div>', 'deal');
+    $('#modal .mbox').scrollTop = sc;
+    $('.dcit summary').onclick = function () { openC = !$('.dcit').open; };
     wireStatus();
     $('#tBack').onclick = function () { dipMenu(); };
     $('#tAlly').onclick = function () { deal.ally = !deal.ally; draw(); };
@@ -862,11 +866,21 @@ function dealTable(fi, preset) {
       playLog(function () { updateHud(); renderPanel(); checkOver(); }); dirty = true;
     };
     $('#tClear').onclick = function () { dealTable(fi); };
-    document.querySelectorAll('.stp button').forEach(function (b) { b.onclick = function () {
-      var k = b.dataset.k, rr2 = b.dataset.r, owner = k === 'give' ? P : fi, max = Math.floor(G.factions[owner][rr2]);
-      deal[k][rr2] = Math.max(0, Math.min(max, (deal[k][rr2] || 0) + STEP[rr2] * (+b.dataset.d)));
-      SFX.tap(); draw();
-    }; });
+    document.querySelectorAll('.stp button').forEach(function (b) {
+      var k = b.dataset.k, res = b.dataset.r, step = function () {
+        var max = Math.floor(G.factions[k === 'give' ? P : fi][res]), v = deal[k][res] || 0, n = Math.max(0, Math.min(max, v + STEP[res] * (+b.dataset.d)));
+        if (n === v) return false; deal[k][res] = n; draw(); return true;
+      };
+      b.onclick = function () { SFX.tap(); step(); };
+      // basılı tutunca hızlanarak artar
+      b.onpointerdown = function () {
+        clearTimeout(hold); var w = 380;
+        var rep = function () { if (!$('.mbox.deal') || !step()) return; w = Math.max(35, w === 380 ? 110 : w * 0.9); hold = setTimeout(rep, w); };
+        hold = setTimeout(rep, w);
+        var stop = function () { clearTimeout(hold); window.removeEventListener('pointerup', stop); window.removeEventListener('pointercancel', stop); };
+        window.addEventListener('pointerup', stop); window.addEventListener('pointercancel', stop);
+      };
+    });
     document.querySelectorAll('.cchip').forEach(function (b) { b.onclick = function () {
       var arr = deal[b.dataset.k].cells, ci = +b.dataset.c, i = arr.indexOf(ci);
       if (i >= 0) arr.splice(i, 1); else arr.push(ci); SFX.tap(); draw();
@@ -888,6 +902,7 @@ function dealTable(fi, preset) {
 }
 function annexHTML(fi) {
   var G = B.G, a = annexInfo(G, G.player, fi);
+  if (!a.ok && !/altın/.test(a.why)) return '<p class="noannex">' + I.crown + '<span>Bağlı krallık: ' + esc(a.why) + '</span></p>';
   return '<button class="annex' + (a.ok ? '' : ' off') + '" id="tAnnex"' + (a.ok ? '' : ' disabled') + '>' + I.crown +
     '<span><b>Bağlı krallık yap</b><i>' + (a.ok ? a.cities + ' şehir ve ' + a.units + ' birlik krallığına katılır' : esc(a.why)) + '</i></span>' + costTag(a.cost) + '</button>';
 }
@@ -1545,7 +1560,7 @@ function render(now) {
   if (B.reach && B.phase === 'player') {
     Object.keys(B.reach).forEach(function (k) {
       var ci = +k, c = G.cells[ci]; if (ci === unitById(G, B.sel).c) return;
-      if (unitAt(G, ci) || B.reach[k].pass) return;
+      if (unitAt(G, ci) || B.reach[k].pass || c.t >= 3) return; // şehir ve kale halkası yapının üstüne çizilir (aşağıda)
       var p = w2s(c.x, c.y);
       ctx.beginPath(); ctx.ellipse(p.x, p.y, s * 0.5, s * 0.36, 0, 0, 7);
       ctx.fillStyle = 'rgba(20,30,45,.25)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(3, s * 0.11); ctx.stroke();
@@ -1579,6 +1594,12 @@ function render(now) {
       if (c.res) icon(c.res, p.x + s * 0.64, byy - s * 0.04, s * 1.25);
       if (c.nm && s > 22) names.push(occupied ? [c.nm, p.x, by - s * 0.02, s, true] : [c.nm, p.x, p.y + s * 0.62, s]);
     }
+  });
+  // girilebilecek şehir ve kaleler: halka yapının çevresinde
+  if (B.reach && B.phase === 'player') Object.keys(B.reach).forEach(function (k) {
+    var ci = +k, c = G.cells[ci]; if (c.t < 3 || B.reach[k].pass || unitAt(G, ci)) return;
+    var p = w2s(c.x, c.y), lw = Math.max(3, s * 0.11);
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, s * 0.86, s * 0.74, 0, 0, 7); ctx.strokeStyle = 'rgba(20,30,45,.55)'; ctx.lineWidth = lw + 3; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = lw; ctx.stroke();
   });
   // hedefler
   if (B.targets.length && B.phase === 'player') {

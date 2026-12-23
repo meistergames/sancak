@@ -10,7 +10,8 @@ but must stay simple on a phone (no nested menus) and must never be pay-to-win (
 - `src/ui.js`: canvas map + DOM panels. `tapCell` is the single input entry point. Events in `G.log` are played by `playLog`.
 - `src/terrain.js`: height-map terrain (relief, biomes by latitude, sea depth, forests, farms, sea names); inlined into ui.js at `/*TERRAIN*/`.
   Same renderer for battle, menu mini maps and the conquest film. City look (`ART.bImg`) follows the culture of the first owner.
-- `src/art.js`: SVG art drawn by code (unit figures per faction colour, flags, portraits, city/castle icons).
+- `src/units.js`: unit, ship and tower figures (shaded, squads of three; light from top left), inlined into art.js at `/*UNITS*/`.
+- `src/art.js`: SVG art drawn by code (flags, portraits, city/castle icons).
 - `tools/build.py` inlines everything into `web/index.html` (+ PWA files from `public/`). `web/` and `dist/` are build output (gitignored).
 - Countries are real historical states per map and era (owner's decision): name + flag in `NAT` (art.js), keyed by map name; colours stay the gameplay identity (territory tint, uniforms). Generals keep invented names.
   Exception (owner's decision): `LEGENDS` in engine.js are famous historical commanders (Selahaddin, Cengiz, Napolyon, Fatih,

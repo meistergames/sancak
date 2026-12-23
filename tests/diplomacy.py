@@ -33,7 +33,7 @@ async def main():
         f2 = await pg.evaluate(f'''()=>{{const G=__sancak.B().G;return G.factions.findIndex((f,i)=>i!==G.player&&i!=={fi}&&f.alive&&G.cells.some(c=>c.t===3&&c.f===i&&!c.cap))}}''')
         await pg.click('#hDip'); await pg.wait_for_timeout(200); await pg.click(f'[data-fi="{f2}"]'); await pg.wait_for_timeout(200)
         await pg.click('#tAlly'); await pg.wait_for_timeout(100)
-        await pg.click('[data-k="get"].cchip'); await pg.wait_for_timeout(100)
+        await pg.click('.dcit summary'); await pg.wait_for_timeout(100); await shot('D7-cities'); await pg.click('[data-k="get"].cchip'); await pg.wait_for_timeout(100)
         for i in range(60):
             if 'kabul eder' in (await pg.evaluate('()=>document.querySelector(".verdict").textContent')): break
             await pg.click('[data-k="give"][data-r="gold"][data-d="1"]'); await pg.wait_for_timeout(30)
