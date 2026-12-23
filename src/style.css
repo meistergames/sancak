@@ -675,3 +675,9 @@ p.bad { color: #ff8a6a; }
 .facts .res { color: #e8c977; white-space: nowrap; }
 .mapback { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; width: auto; padding: 12px 26px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
 .tile em.tb { display: inline-flex; align-items: center; gap: 2px; font-style: normal; color: #9fd08a; } .tile em.tb svg { width: 12px; height: 12px; }
+#film { position: fixed; inset: 0; z-index: 70; background: #14202c; display: flex; flex-direction: column; gap: 10px; padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)); }
+#film canvas { flex: 1; min-height: 0; width: 100%; border-radius: 12px; }
+#film .fh { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 28px; }
+#film .fh b { font: 700 20px var(--f-num); color: var(--brass); white-space: nowrap; } #film .fh span { color: #ffb199; font-size: 15px; text-align: right; }
+#film .fbar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 1px; } #film .fbar i { transition: flex .25s; }
+#film .fleg { display: flex; gap: 16px; min-height: 22px; } #film .fleg span { display: inline-flex; align-items: center; gap: 6px; } #film .fleg svg { width: 30px; height: 20px; border-radius: 2px; }

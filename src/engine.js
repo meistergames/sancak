@@ -425,7 +425,16 @@ function startTurn(G, fi, first) {
   });
   f.generals.forEach(function (g) { if (g.rest && g.rest <= G.turn) g.rest = 0; });
 }
+/* fetih filmi: her tur yalnız el değiştiren hücreler yazılır (kayıt küçük kalsın) */
+function recordHist(G) {
+  var own = G.cells.map(function (c) { return c.t ? c.f : -2; }), H = G.hist;
+  if (!H) { G.hist = { t0: G.turn, start: own, now: own.slice(), d: [] }; return; }
+  var ch = [];
+  own.forEach(function (f, i) { if (f !== H.now[i]) { ch.push(i, f); H.now[i] = f; } });
+  if (ch.length) H.d.push([G.turn, ch]);
+}
 function endTurn(G) {
+  if (!G.hist) recordHist(G);
   // sıradaki yaşayan ülke
   var n = G.factions.length, i = G.cur;
   for (var k = 0; k < n; k++) {
@@ -434,6 +443,7 @@ function endTurn(G) {
     if (G.factions[i].alive) break;
   }
   G.cur = i;
+  if (i === (G.player >= 0 ? G.player : 0)) recordHist(G);
   if (i === (G.player >= 0 ? G.player : 0) && G.ally) {
     for (var a = 0; a < G.factions.length; a++) for (var b = a + 1; b < G.factions.length; b++)
       if (G.ally[a][b] && G.ally[a][b] === G.turn - 1) G.log.push({ t: 'allyEnd', a: a, b: b });
@@ -1290,7 +1300,9 @@ function* aiTurn(G, fi, R) {
   // karadan ulaşılabilen hedef varken birlikler karadan yürür; denize yalnız limandakiler ve kara yolu olmayanlar açılır
   DM.land = G.navy ? distMap(G, fi, tgtCities.concat(castles), false, true) : DM;
   var DMn = G.navy ? distMap(G, fi, G.units.filter(function (u) { return foe(G, u.f, fi) && (u.emb || isNaval(u) || G.cells[u.c].coast); }).map(function (u) { return u.c; }), true) : {};
-  units.sort(function (a, b) { return (DM[a.c] || 99) - (DM[b.c] || 99); });
+  DM.invs = INV_SLOTS.map(function (k) { return invPlan(G, fi, DM, R, k); }).filter(Boolean);
+  var first = {}; DM.invs.forEach(function (m) { if (m.v.ph <= 1) first[m.v.port] = 1; }); // limandaki önce çıksın ki arkasındaki girebilsin
+  units.sort(function (a, b) { return (first[b.c] || 0) - (first[a.c] || 0) || (DM[a.c] || 99) - (DM[b.c] || 99); });
   for (var k = 0; k < units.length; k++) {
     var u = units[k];
     if (!unitById(G, u.id) || G.over) continue;
@@ -1307,6 +1319,11 @@ function aiEconomy(G, fi) {
   var threatened = function (c) { return G.units.some(function (u) { return foe(G, u.f, fi) && u.f >= 0 && hd(G.cells[u.c], c) <= 2; }); };
   // asker: yiyecek ve sınır dahilinde
   var cap = armyCap(G, fi);
+  // donanma payı: harekât varken ya da kasa doluyken savaş gemisine yer ayır
+  var hasPort = G.navy && cities.some(function (c) { return c.port; });
+  var wantShips = !hasPort ? 0 : f.inv ? (f.gold > 300 ? 3 : 2) : f.gold > 400 ? 2 : 1;
+  var haveShips = G.units.filter(function (u) { return u.f === fi && isNaval(u); }).length;
+  if (hasPort && f.gold > 120) cap -= Math.max(0, Math.min(wantShips - haveShips, Math.floor(cap / 6)));
   var order = cities.concat(castles.filter(threatened)).sort(function (a, b) { return threatened(b) - threatened(a) || b.lv - a.lv; });
   order.forEach(function (c) {
     if (myUnits >= cap) return;
@@ -1321,10 +1338,9 @@ function aiEconomy(G, fi) {
   // gemi: denizli haritada ara sıra
   if (G.navy && f.gold > 120) {
     var ports = cities.filter(function (c) { return c.port; });
-    var ships = G.units.filter(function (u) { return u.f === fi && isNaval(u); }).length;
-    // deniz aşırı hedefe gidenler varsa iki savaş gemisi tut (çıkarmaya eşlik)
-    var embN = G.units.filter(function (u) { return u.f === fi && u.emb; }).length;
-    if (ports.length && ships < (embN ? 2 : 1)) { var pc = ports[0]; if (recruitInfo(G, pc, 'kadirga').ok) recruit(G, pc.i, 'kadirga'); }
+    // önce harekâtın dışındaki limanlardan: harekât limanı askere açık kalsın
+    ports.sort(function (a, b) { return (f.inv ? (a.i === f.inv.port) - (b.i === f.inv.port) : 0); });
+    ports.forEach(function (pc) { if (haveShips < wantShips && f.gold > 120 && recruitInfo(G, pc, 'kadirga').ok) { recruit(G, pc.i, 'kadirga'); haveShips++; } });
   }
   // ticaret
   if (foodNet < 0 && f.food + foodNet < 2) { trade(G, fi, 'buyFood'); }
@@ -1349,10 +1365,10 @@ function aiEconomy(G, fi) {
   cities.sort(function (a, b) { return b.cap - a.cap || b.lv - a.lv; });
   cities.forEach(function (c) {
     var ui = upgradeInfo(G, c, 'city');
-    if (ui && ui.ok && f.gold - ui.g >= 40 && c.lv < 5) upgrade(G, c.i, 'city');
+    if (ui && ui.ok && f.gold - ui.g >= 40 && (c.lv < 5 || f.gold > 500)) upgrade(G, c.i, 'city');
     var si = upgradeInfo(G, c, 'smith');
     if (c.cap && si && si.ok && f.gold - si.g >= 40) upgrade(G, c.i, 'smith');
-    if (G.navy && c.coast && !c.port && f.gold > 120 && !cities.some(function (x) { return x.port; })) upgrade(G, c.i, 'port');
+    if (G.navy && c.coast && !c.port && f.gold > 120 && (f.gold > 350 || !cities.some(function (x) { return x.port; }))) upgrade(G, c.i, 'port');
     // isyan riski olan şehre mabet, zenginse konak; çok zenginse gelir için de yapar
     var rv = revoltChance(G, c);
     if (!c.temple && (rv >= 0.03 || f.gold > 260) && f.gold - CIVIC.temple.g >= 40) upgrade(G, c.i, 'temple');
@@ -1386,6 +1402,9 @@ function aiUnit(G, u, DM, DMn, R) {
   // yalnız savunucu kalır; arkasında en az iki dost birlik varsa ileri çıkabilir
   var backup = G.units.filter(function (x) { return x.f === fi && x.id !== u.id && !UT[x.type].tower && hd(G.cells[x.c], c0) <= 2; }).length;
   var hold = (c0.t === 3 || c0.t === 4) && c0.f === fi && landThreat(G, c0, fi, c0.cap ? 3 : 2) && u.hp > 20 && backup < 2;
+  // köprübaşı: denizden alınan şehirdeki birlik birkaç tur yerinden ayrılmaz
+  if (G.factions[fi].beach && G.factions[fi].beach.c === u.c && !u.emb) hold = true;
+  var inv = DM.invs.filter(function (m) { return m.ids[u.id]; })[0] || null, strike = inv && inv.v.ph === 3;
   var best = null;
   // ordu dolduysa bekleyerek bir şey kazanılmaz: kuşatmaya giriş (kendini öldürmeyen saldırılar da yapılır)
   var full = armySize(G, fi) >= armyCap(G, fi) - 1 && u.hp >= 70;
@@ -1394,6 +1413,7 @@ function aiUnit(G, u, DM, DMn, R) {
   cand.forEach(function (ci) {
     if (ci !== u.c && unitAt(G, ci)) return;
     var r = res[ci]; if (!r) return;
+    if (inv && inv.v.ph < 3 && u.emb && !r.emb) return; // harekât toplanmadan karaya çıkma
     if (r.emb && !u.emb) return; // saldırı adayı olarak gemi binişini sayma
     var save = u.c, saveEmb = u.emb; u.c = ci; u.emb = r.emb ? 1 : 0;
     enemies.forEach(function (e) {
@@ -1404,6 +1424,7 @@ function aiUnit(G, u, DM, DMn, R) {
       if (e.f === G.player && G.turn < G.grace) return;
       if (genOf(G, e)) val += 8;
       if (full && !p.die && (ec.t === 3 || ec.t === 4)) val += 10;
+      if (strike && !p.die && hd(ec, G.cells[inv.v.tgt]) <= 1) val += 12;
       val -= r.cost * 0.5;
       if (!best || val > best.val) best = { val: val, ci: ci, e: e };
     });
@@ -1432,6 +1453,7 @@ function aiUnit(G, u, DM, DMn, R) {
     if (safe !== null && safe !== u.c) { moveUnit(G, u, safe); return 'move'; }
     if (safe === u.c) return null;
   }
+  if (inv) { var im = invMove(G, u, inv, res); if (im !== undefined) return im; }
   // çıkarma: denizdeki nakliye tek başına karaya atılmasın; bir tur yakındaki dost gemileri beklesin
   if (u.emb) {
     u.sea = (u.sea || 0) + 1;
@@ -1440,6 +1462,7 @@ function aiUnit(G, u, DM, DMn, R) {
   } else u.sea = 0;
   // savaş gemisi: kendi nakliyesi varsa ona eşlik et
   if (isNaval(u)) {
+    if (DM.invs.some(function (m) { return u.c === m.v.port; })) { var out = Object.keys(res).map(Number).filter(function (ci) { return !G.cells[ci].t && !unitAt(G, ci); })[0]; if (out !== undefined) { moveUnit(G, u, out); return 'move'; } }
     var conv = G.units.filter(function (x) { return x.f === fi && x.emb; })[0];
     if (conv && hd(G.cells[conv.c], c0) > 2) {
       var bestE = null; Object.keys(res).map(Number).forEach(function (ci) { if (ci === u.c || unitAt(G, ci) || G.cells[ci].t) return; var dd = hd(G.cells[ci], G.cells[conv.c]); if (!bestE || dd < bestE.d) bestE = { d: dd, ci: ci }; });
@@ -1452,6 +1475,8 @@ function aiUnit(G, u, DM, DMn, R) {
   var bestM = null, here = D[u.c] !== undefined ? D[u.c] : 999;
   Object.keys(res).map(Number).forEach(function (ci) {
     if (ci === u.c || unitAt(G, ci)) return;
+    if (res[ci].emb && !u.emb && seaDanger(G, ci, fi) > 1) return; // fırsatçı çıkış: yalnız su güvenliyse
+    if (isNaval(u) && DM.invs.some(function (m) { return ci === m.v.port; })) return;
     var d = D[ci] !== undefined ? D[ci] : 999;
     var c = G.cells[ci];
     var hostile = c.t && foe(G, c.f, fi);
@@ -1463,6 +1488,150 @@ function aiUnit(G, u, DM, DMn, R) {
   if (c0.t === 3 && c0.cap && c0.f === fi && G.units.filter(function (x) { return x.f === fi && hd(G.cells[x.c], c0) <= 1; }).length <= 1 && R() < 0.7) return null;
   if (bestM && bestM.sc < here - 0.1) { moveUnit(G, u, bestM.ci); return 'move'; }
   return null;
+}
+
+/* ---------- çıkarma harekâtı ----------
+   f.inv = { port, tgt, need, ids, ph, t0, pt }: ph 0 limanda toplan, 1 sırayla bin ve kıyıda bekle, 2 birlikte aç, 3 vur.
+   Harekât dışındaki birlik de limandan fırsatçı çıkabilir ama yalnız su güvenliyse; alınan şehir f.beach ile birkaç tur elde tutulur. */
+function seaMap(G, tgt, fi) {
+  // hedefin kıyısından geriye deniz uzaklığı
+  var D = {}, q = [];
+  G.cells[tgt].nb.forEach(function (j) { if (!G.cells[j].t) { D[j] = 1; q.push(j); } });
+  while (q.length) {
+    var ci = q.shift();
+    G.cells[ci].nb.forEach(function (j) { var n = G.cells[j]; if (D[j] !== undefined || (n.t && !(n.strait && n.f === fi))) return; D[j] = D[ci] + 1; q.push(j); });
+  }
+  return D;
+}
+function landMass(G, from) {
+  var L = {}, q = [from]; L[from] = 1;
+  while (q.length) { var c = G.cells[q.pop()]; c.nb.forEach(function (j) { if (G.cells[j].t && !L[j]) { L[j] = 1; q.push(j); } }); }
+  return L;
+}
+/* bir deniz hücresindeki nakliyeyi gelecek tur vurabilecek düşman sayısı (yakındaki gemiler ve kıyı okçuları) */
+function seaDanger(G, ci, fi) {
+  var c = G.cells[ci], n = 0;
+  G.units.forEach(function (e) {
+    if (e.emb || !foe(G, e.f, fi) || e.f < 0) return;
+    var T = UT[e.type], d = hd(G.cells[e.c], c);
+    if (T.naval) { if (d <= T.mv + T.rng - 1) n += 1; }
+    else if (T.tower ? T.tAtk && d <= T.rng : T.rng > 1 && d <= T.rng + 1) n += 1;
+  });
+  return n;
+}
+function invFree(G, u, fi) {
+  if (u.f !== fi || u.emb || isNaval(u) || UT[u.type].tower || u.hp < 60) return false;
+  var c = G.cells[u.c];
+  return !((c.t === 3 || c.t === 4) && landThreat(G, c, fi, 3));
+}
+var INV_SLOTS = ['inv', 'inv2', 'inv3']; // aynı anda en fazla üç harekât
+function invPlan(G, fi, DM, R, key) {
+  var f = G.factions[fi], v = f[key], busy = {}, busyP = {}, busyT = {};
+  INV_SLOTS.forEach(function (k) { if (k !== key && f[k]) { busyP[f[k].port] = 1; busyT[f[k].tgt] = 1; f[k].ids.forEach(function (id) { busy[id] = 1; }); } });
+  if (f.beach && (f.beach.until < G.turn || G.cells[f.beach.c].f !== fi)) f.beach = null;
+  if (v) {
+    v.ids = v.ids.filter(function (id) { var u = unitById(G, id); return u && u.f === fi; });
+    var tc = G.cells[v.tgt], afloat = v.ids.some(function (id) { return unitById(G, id).emb; });
+    if (tc.f === fi) { f.beach = { c: v.tgt, until: G.turn + 8 }; v = f[key] = null; }
+    else if (!foe(G, tc.f, fi) || G.turn - v.t0 > 24 || v.ids.length < (v.ph > 1 ? 1 : Math.min(2, v.need)) || (!afloat && (v.ph > 1 || G.cells[v.port].f !== fi))) v = f[key] = null;
+  }
+  if (!v) {
+    if (!G.navy) return null;
+    var ports = G.cells.filter(function (c) { return c.t === 3 && c.f === fi && c.port && !busyP[c.i]; }); if (!ports.length) return null;
+    var free = G.units.filter(function (u) { return !busy[u.id] && invFree(G, u, fi); });
+    if (!free.length) return null;
+    var best = null;
+    ports.forEach(function (p) {
+      var mass = landMass(G, p.i), here = free.filter(function (u) { return mass[u.c] && hd(G.cells[u.c], p) <= 9; });
+      if (!here.length || landThreat(G, p, fi, 2)) return;
+      var risk = 9; p.nb.forEach(function (j) { if (!G.cells[j].t) risk = Math.min(risk, seaDanger(G, j, fi)); });
+      if (risk > 1) return;
+      // karada yapacak iş varken ancak ordu dolunca ve ara sıra denize açıl
+      var landWork = DM.land[p.i] !== undefined;
+      var bold = !landWork || (armySize(G, fi) >= armyCap(G, fi) * 0.6 && R() < 0.6);
+      G.cells.forEach(function (t) {
+        if (t.t !== 3 || !foe(G, t.f, fi) || mass[t.i] || busyT[t.i] || !t.coast || hd(t, p) > 14) return;
+        if (t.f === G.player && G.turn < G.grace) return;
+        var def = 0; G.units.forEach(function (e) { if (foe(G, e.f, fi) && !e.emb && !isNaval(e) && hd(G.cells[e.c], t) <= 2) def += e.c === t.i ? 1.5 : 1; });
+        // boş ve savunmasız şehre baskın: bir iki birlik yeter; savunulan şehre toplu çıkarma
+        var need = def <= 0 ? 1 : def <= 1 ? 2 : Math.min(5, Math.ceil(def) + 1);
+        if (here.length < need || (need > 2 && !bold)) return;
+        if (f.beach && hd(t, G.cells[f.beach.c]) <= 5) def -= 2; // ikinci dalga köprübaşına
+        var sc = hd(t, p) + risk * 3 + def * 2.5 - (t.res ? 3 : 0) - (t.cap ? 2 : 0) + R() * 2;
+        if (!best || sc < best.sc) best = { sc: sc, p: p.i, t: t.i, need: need, here: here };
+      });
+    });
+    if (!best) return null;
+    var S = seaMap(G, best.t, fi), start = 99;
+    G.cells[best.p].nb.forEach(function (j) { if (S[j] < start) start = S[j]; });
+    if (start > 18) return null;
+    best.here.sort(function (a, b) { return hd(G.cells[a.c], G.cells[best.p]) - hd(G.cells[b.c], G.cells[best.p]); });
+    v = f[key] = { port: best.p, tgt: best.t, need: best.need, ids: best.here.slice(0, best.need).map(function (u) { return u.id; }), ph: 0, t0: G.turn, pt: G.turn };
+  }
+  if (v.ph <= 1) {
+    var pu = unitAt(G, v.port);
+    if (pu && pu.f === fi && !isNaval(pu) && !UT[pu.type].tower && pu.hp >= 50 && !busy[pu.id] && v.ids.indexOf(pu.id) < 0) {
+      // en uzaktaki henüz binmemiş üyenin yerine geç
+      var fr = -1, fd = 1; v.ids.forEach(function (id, i) { var u = unitById(G, id), d = u.emb ? 0 : hd(G.cells[u.c], G.cells[v.port]); if (d > fd) { fd = d; fr = i; } });
+      if (fr >= 0) v.ids[fr] = pu.id; else if (v.ids.length < v.need + 1) v.ids.push(pu.id);
+    }
+  }
+  var U = v.ids.map(function (id) { return unitById(G, id); }), M = { v: v, sea: seaMap(G, v.tgt, fi), port: distMap(G, fi, [v.port], false, true), ids: {} };
+  v.ids.forEach(function (id) { M.ids[id] = 1; });
+  function next(ph) { v.ph = ph; v.pt = G.turn; }
+  if (v.ph === 0) {
+    var near = U.filter(function (u) { return u.emb || hd(G.cells[u.c], G.cells[v.port]) <= 2; }).length;
+    var calm = G.cells[v.port].nb.some(function (j) { return !G.cells[j].t && !seaDanger(G, j, fi); });
+    if (calm && (near >= U.length || (G.turn - v.pt > 4 && near >= Math.min(3, v.need)))) next(1); else if (G.turn - v.pt > 9) { f[key] = null; return null; }
+  }
+  if (v.ph === 1) {
+    var on = U.filter(function (u) { return u.emb; }).length;
+    if (on === U.length || G.turn - v.pt > U.length + 3) {
+      if (on < Math.min(2, v.need)) { f[key] = null; return null; }
+      v.ids = U.filter(function (u) { return u.emb; }).map(function (u) { return u.id; }); next(2);
+    }
+  }
+  if (v.ph === 2) {
+    var far = 0; v.ids.forEach(function (id) { var u = unitById(G, id), d = M.sea[u.c]; if (u.emb && d > far) far = d; });
+    if (far <= 5 || v.ids.length < 2 || G.turn - v.pt > 9) next(3);
+  }
+  return M;
+}
+/* harekâttaki birliğin yürüyüşü; undefined: olağan davranış sürsün */
+function invMove(G, u, M, res) {
+  var v = M.v, c0 = G.cells[u.c], best = null;
+  function go(score) {
+    Object.keys(res).map(Number).forEach(function (ci) { if (ci !== u.c && unitAt(G, ci)) return; var sc = score(ci, res[ci]); if (sc !== null && (!best || sc < best.sc)) best = { sc: sc, ci: ci }; });
+    if (best && best.ci !== u.c) { moveUnit(G, u, best.ci); return 'move'; }
+    return null;
+  }
+  if (!u.emb) {
+    if (v.ph > 1) return undefined;
+    // binmek için turun başında limanda olmak gerekir
+    if (v.ph === 1 && u.c === v.port) return go(function (ci, r) { return r.emb ? seaDanger(G, ci, u.f) : ci === u.c ? 0.9 : null; });
+    // ph 0: limanın çevresinde bekle, limanın kendisini boş tut
+    return go(function (ci, r) { if (r.emb || M.port[ci] === undefined) return null; return v.ph === 0 && ci === v.port ? 1.5 : M.port[ci]; });
+  }
+  if (v.ph <= 1) {
+    // kıyıda bekle: limanın önünü aç ama ayrılma, düşman gemisinden uzak dur
+    return go(function (ci, r) {
+      if (!r.emb || G.cells[ci].t) return null;
+      var d = hd(G.cells[ci], G.cells[v.port]); if (d > 3) return null;
+      return Math.abs(d - 2) * 0.5 + seaDanger(G, ci, u.f) * 2;
+    });
+  }
+  if (v.ph === 2) return go(function (ci, r) {
+    if (!r.emb || M.sea[ci] === undefined || G.cells[ci].t) return null;
+    // hedefin menziline tek başına girme: 4 hücre açıkta toplan
+    return Math.abs(M.sea[ci] - 4) + seaDanger(G, ci, u.f) * 0.7;
+  });
+  // vur: hedefe bitişik karaya in; yer yoksa kıyıya yanaş
+  var tc = G.cells[v.tgt];
+  return go(function (ci, r) {
+    var c = G.cells[ci];
+    if (!r.emb) return hd(c, tc) <= 2 ? hd(c, tc) - (c.mt ? 0.4 : 0) : null;
+    return M.sea[ci] === undefined ? null : 3 + M.sea[ci];
+  });
 }
 
 /* karadan en fazla rad adımda ulaşabilen düşman kara birliği var mı (deniz aşırı düşman tehdit sayılmaz) */
@@ -1494,7 +1663,7 @@ function takeEmpty(G, u, res) {
 function runAI(G, fi, R) { var it = aiTurn(G, fi, R); while (!it.next().done) { } }
 
 if (typeof module !== 'undefined') module.exports = {
-  setMaps: function (m) { MAPS = m; }, newGame: newGame, endTurn: endTurn, runAI: runAI, aiTurn: aiTurn, reach: reach, moveUnit: moveUnit,
+  recordHist: recordHist, setMaps: function (m) { MAPS = m; }, newGame: newGame, endTurn: endTurn, runAI: runAI, aiTurn: aiTurn, reach: reach, moveUnit: moveUnit,
   attack: attack, canAttack: canAttack, predict: predict, recruit: recruit, upgrade: upgrade, upgradeInfo: upgradeInfo, recruitInfo: recruitInfo,
   assignGeneral: assignGeneral, income: income, annexInfo: annexInfo, answerDeal: answerDeal, dealHint: dealHint, dealNeed: dealNeed, annex: annex, isAlly: isAlly, allyCount: allyCount, makeAlly: makeAlly, proposeDeal: proposeDeal, applyDeal: applyDeal, aiOffer: aiOffer, cedeCell: cedeCell, power: power, morale: morale, moraleInfo: moraleInfo, MORALE: MORALE, MORALE_UP: MORALE_UP, LEGENDS: LEGENDS, MAX_GENS: MAX_GENS, ROLE_TYPE: ROLE_TYPE, SKILLS: SKILLS, armyCap: armyCap, armySize: armySize, UPGRADES: UPGRADES, DIFF_MEDAL: DIFF_MEDAL, ANNEX_STEP: ANNEX_STEP, cityShare: cityShare, buildTower: buildTower, trade: trade, tradeInfo: tradeInfo, towerInfo: towerInfo, TOWERS: TOWERS, TRADE_MAX: TRADE_MAX, unitAt: unitAt, GENERALS: GENERALS, LEVELS: LEVELS, canAir: canAir, airStrike: airStrike, spyInfo: spyInfo, patchSave: patchSave, CIVIC: CIVIC, civicGold: civicGold, RES: RES, resGold: resGold, RES_IRON: RES_IRON, sabInfo: sabInfo, sabotage: sabotage, sendSpy: sendSpy, assnInfo: assnInfo, assassinate: assassinate, revoltChance: revoltChance, angry: angry, SPY_COST: SPY_COST, ASSN_COST: ASSN_COST, airReady: airReady, airDmg: airDmg, AIR_RANGE: AIR_RANGE, ERA_LEVELS: ERA_LEVELS, levelsOf: levelsOf, setEra: setEra, supplied: supplied, UT: UT, starsFor: starsFor, rng: rng
 };

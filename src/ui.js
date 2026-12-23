@@ -1262,7 +1262,7 @@ function finish(win, timeout, stopped) {
     '<p class="muted">Yok edilen düşman: ' + G.stats.kills + ' · alınan şehir: ' + G.stats.cities + ' · kaybedilen birlik: ' + G.stats.lost + '</p>' +
     ups.map(function (t) { return '<div class="rankup">' + t + '</div>'; }).join('') +
     newGens.map(function (x) { return '<div class="rankup">Yeni general açıldı: ' + x.name + '</div>'; }).join('') +
-    '<div class="row"><button class="btn ghost" id="rMap">' + I.fit + ' Haritayı göster</button></div>' +
+    '<div class="row"><button class="btn ghost" id="rMap">' + I.fit + ' Haritayı göster</button>' + (G.hist && G.hist.d.length > 1 ? '<button class="btn ghost" id="rFilm">▶ Fetih filmi</button>' : '') + '</div>' +
     (canGoOn ? '<div class="row"><button class="btn" id="rCont">Haritayı fethetmeye devam et</button></div>' : '') +
     '<div class="row">' + (win && hasNext ? '<button class="btn' + (canGoOn ? ' ghost' : '') + '" id="rNext">Sonraki sefer</button>' : '<button class="btn" id="rAgain">' + (win ? 'Tekrar oyna' : 'Tekrar dene') + '</button>') + '</div>' +
     '<div class="row"><button class="btn ghost" id="rMenu">Seferler</button>' + (win && hasNext ? '<button class="btn ghost" id="rAgain">Tekrar</button>' : '') + '</div></div>');
@@ -1286,8 +1286,40 @@ function finish(win, timeout, stopped) {
     bk.onclick = function () { bk.remove(); $('#modal').hidden = false; };
     document.body.appendChild(bk);
   };
+  if ($('#rFilm')) $('#rFilm').onclick = function () { $('#modal').hidden = true; playFilm(G, function () { $('#modal').hidden = false; }); };
   $('#rMenu').onclick = function () { closeModal(); B = null; $('#scr-battle').hidden = true; openEra(x.e); };
   if (newLegs.length) revealLegends(newLegs, G.era);
+}
+/* fetih filmi: savaşın baştan sona harita üzerinde oynatılması */
+function playFilm(G, done) {
+  recordHist(G);
+  var H = G.hist, last = G.turn, n = Math.max(1, last - H.t0), step = Math.max(90, Math.min(420, 13000 / n));
+  var el = document.createElement('div'); el.id = 'film';
+  el.innerHTML = '<div class="fh"><b id="fT"></b><span id="fN"></span></div><canvas></canvas><div class="fbar" id="fB"></div><div class="fleg" id="fL"></div>' +
+    '<div class="row"><button class="btn ghost" id="fR">Yeniden oynat</button><button class="btn" id="fX">Sonuca dön</button></div>';
+  document.body.appendChild(el);
+  var cv = el.querySelector('canvas'), ids = G.factions.map(function (f) { return f.id; }), timer = 0, own, t, k, alive, noteT;
+  function counts() { var a = ids.map(function () { return 0; }); G.cells.forEach(function (c) { if (c.t === 3 && own[c.i] >= 0) a[own[c.i]]++; }); return a; }
+  function draw() {
+    drawMini(cv, G.mapIdx, own.map(function (f) { return f < 0 ? 'n' : ids[f]; }));
+    var a = counts(), order = ids.map(function (_, i) { return i; }).filter(function (i) { return a[i]; }).sort(function (x, y) { return a[y] - a[x]; });
+    $('#fT').textContent = t + '. tur';
+    $('#fB').innerHTML = order.map(function (i) { return '<i style="flex:' + a[i] + ';background:' + FACTIONS[ids[i]].col + '"></i>'; }).join('');
+    $('#fL').innerHTML = order.slice(0, 4).map(function (i) { return '<span>' + ART.flag(ids[i]) + '<b>' + a[i] + '</b></span>'; }).join('');
+    alive.forEach(function (x, i) { if (x && !a[i]) { alive[i] = 0; $('#fN').textContent = factionName(G, i) + ' yıkıldı'; noteT = t; } });
+    if (noteT && t - noteT > Math.ceil(1600 / step)) { $('#fN').textContent = ''; noteT = 0; }
+  }
+  function tick() {
+    if (t >= last) return;
+    t++; var ch = false;
+    while (k < H.d.length && H.d[k][0] <= t) { var d = H.d[k++][1]; for (var j = 0; j < d.length; j += 2) own[d[j]] = d[j + 1]; ch = true; }
+    if (ch || noteT) draw(); else $('#fT').textContent = t + '. tur';
+    timer = setTimeout(tick, t >= last ? 0 : step);
+  }
+  function start() { clearTimeout(timer); own = H.start.slice(); t = H.t0; k = 0; noteT = 0; $('#fN').textContent = ''; alive = [];  alive = counts(); draw(); timer = setTimeout(tick, 700); }
+  $('#fR').onclick = start;
+  $('#fX').onclick = function () { clearTimeout(timer); el.remove(); done(); };
+  start();
 }
 /* sefer sonunda sayaçları ömür boyu toplamlara ekle; aynı sefer ikinci kez bitince (fethe devam) sadece farkı ekler */
 function bankLegendStats(G, win, st) {
