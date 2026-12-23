@@ -237,4 +237,24 @@ console.log('✓ senaryo seçenekleri');
   const M = JSON.parse(require('fs').readFileSync(__dirname + '/../src/maps.json', 'utf8'));
   for (const n in E.HANDI) { const m = M.find(x => x.name === n); assert(m && Object.keys(E.HANDI[n]).every(f => m.factions.includes(f)), 'denge tablosu haritayla uyuşmalı: ' + n); }
   console.log('✓ son direniş, uzayan cephe, denge tablosu'); }
+{ // her generalin kendi yeteneği
+  const sk = E.GENERALS.map(g => g.skill); assert(new Set(sk).size === 12 && sk.every(k => E.SKILLS[k]), '12 ayrı yetenek');
+  const duel = (skill, side, o) => { // iki komşu kara hücresinde karşılaştırma: [yetenekli, yeteneksiz]
+    o = o || {}; const g = fresh(), foeF = g.factions.findIndex((f, i) => i !== P && !E.isAlly(g, i, P)); g.units = []; g.era = o.era || 0;
+    const c = g.cells.find(x => x.t === 1 && !x.mt && x.nb.filter(j => g.cells[j].t === 1 && !g.cells[j].mt).length >= 4), n = c.nb.filter(j => g.cells[j].t === 1 && !g.cells[j].mt);
+    const G0 = g.factions[P].generals[0]; Object.assign(G0, { skill, spec: 'x', unit: 0, rest: 0 });
+    const mk = (f, i, t) => { g.units.push({ id: 900 + g.units.length, f, type: t || 'kilic', c: i, hp: 100, lvl: 1, kills: 0, mp: 1, acted: false, moved: !!o.moved, run: o.run || 0, emb: 0, gen: 0 }); return g.units[g.units.length - 1]; };
+    const me = mk(P, c.i, o.type), en = mk(foeF, n[0], o.etype), en2 = mk(foeF, n.find(j => j !== n[0] && g.cells[n[0]].nb.includes(j)) ?? n[1]);
+    me.gen = G0.id; G0.unit = me.id; const f = () => side === 'atk' ? E.predict(g, me, en) : E.predict(g, en, me);
+    const w = f(); G0.skill = null; const wo = f(); G0.skill = skill; return { w, wo, g, me, en, en2, G0 };
+  };
+  let r = duel('siper', 'def'); assert(r.w.dmg < r.wo.dmg * 0.85, 'siper'); r = duel('siper', 'def', { moved: 1 }); assert(r.w.dmg === r.wo.dmg, 'yürüyünce siper yok');
+  r = duel('hucum', 'atk', { run: 2 }); assert(r.w.dmg > r.wo.dmg * 1.08, 'hücum'); r = duel('hucum', 'atk'); assert(r.w.dmg === r.wo.dmg, 'yürümeden hücum yok');
+  r = duel('sizma', 'atk'); assert(r.w.back < r.wo.back * 0.6, 'sızma');
+  r = duel('baraj', 'atk', { type: 'okcu' }); assert(E.splashOf(r.g, r.me, r.en).includes(r.en2), 'baraj komşuyu bulmalı'); E.attack(r.g, r.me, r.en, null); assert(r.en2.hp < 100 && r.me.hp > 0, 'baraj hasarı');
+  r = duel('vurkac', 'atk'); E.attack(r.g, r.me, r.en, null); assert(r.me.acted && r.me.mp === 1 && Object.keys(E.reach(r.g, r.me)).length > 0 && !E.canAttack(r.g, r.me, r.en2), 'vur kaç');
+  r = duel('zirh', 'def', { era: 2 }); const c1 = E.airDmg(r.g, r.me); r.G0.skill = null; assert(c1 <= E.airDmg(r.g, r.me) * 0.55, 'zırh hava');
+  r = duel('istihbarat', 'def'); const foeF = r.en.f; r.g.factions[foeF].gold = 999; assert(!E.assnInfo(r.g, foeF, r.me.id).ok, 'suikast yapılamaz');
+  const ct = r.g.cells.find(x => x.t === 3 && x.f === foeF), s1 = E.spyInfo(r.g, P, ct.i, 'incite').chance; r.G0.unit = 0; assert(s1 > E.spyInfo(r.g, P, ct.i, 'incite').chance, 'casus şansı');
+  console.log('✓ general yetenekleri'); }
 console.log('KURAL TESTLERİ TAMAM');

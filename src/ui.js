@@ -279,10 +279,15 @@ function renderHQ() {
 
 /* ---------------- GENERALLER ---------------- */
 var genEra = 0;
+// uzmanlığın çağdaki adı (Atlı → Süvari → Tank); generaller ekranında seçili çağ oyundakinden farklı olabilir
+function specName(sp, era) {
+  if (sp === 'kale') return 'Şehir ve kale';
+  return ((UT_ERA[era] || {})[sp] || {}).name || (UT_BASE[sp] || {}).name || '—';
+}
 function genBonusText(g, r, era) {
   var gg = { rank: r }, a = Math.round((genMul(gg) - 1) * 100), b = Math.round((specMul(gg) - 1) * 100);
   var s = 'Atandığı birliğin saldırı ve savunması +%' + a + ', her tur +10 iyileşme';
-  if (UT[g.spec]) s += '; ' + UT[g.spec].name + ' birliğinde ek +%' + b;
+  if (UT[g.spec]) s += '; ' + specName(g.spec, era == null ? g.era : era) + ' birliğinde ek +%' + b;
   else if (g.spec === 'kale') s += '; şehir ve kalede ek +%' + b;
   else s += '; kendi birlik türünde ek +%' + b;
   return s;
@@ -313,7 +318,7 @@ function renderGenerals() {
       var un = genUnlocked(g) && E.ready, xp = genXP(g.id), r = rankOf(xp);
       var next = RANK_XP[r] || null, prev = RANK_XP[r - 1];
       var pct = next ? Math.round((xp - prev) / (next - prev) * 100) : 100;
-      var sp = UT[g.spec] ? UT[g.spec].name : g.spec === 'kale' ? 'Şehir ve kale' : '—';
+      var sp = specName(g.spec, g.era);
       return '<div class="gen' + (un ? '' : ' locked') + '"><div class="por">' + ART.portrait(g, g.era) + '</div><div style="min-width:0">' +
         '<div class="nm">' + g.name + '</div><div class="ep">' + g.epithet + '</div>' +
         '<div class="rk"><span>' + E.ranks[r - 1] + '</span><span class="ins">' + insignia(r) + '</span></div></div>' +
@@ -619,7 +624,7 @@ function unitHTML(u) {
   var tags = '';
   if (u.emb) tags += '<span class="tag">' + I.anchor + '</span>';
   if (u.build) tags += '<span class="tag">' + I.hammer + u.build + '</span>';
-  if (u.chase && u.mp > 0) tags += '<span class="tag good">' + I.boot + '+1</span>';
+  if ((u.chase || u.acted) && u.mp > 0) tags += '<span class="tag good">' + I.boot + '+1</span>';
   tags += moraleTag(G, u, true);
   var s = '<div class="ucard"><div class="ufig' + (mine && !hasMoves(u) && !UT[u.type].tower ? ' done' : '') + '">' + ART.figInline(figType(u), col) + '</div><div class="umain">' +
     '<div class="uh"><b>' + unitName(u) + '</b><span class="ulv">' + '▲'.repeat(u.lvl) + '</span>' + tags + (mine || u.f < 0 ? '' : ART.flag(G.factions[u.f].id, 'fl mini')) + '</div>' +
@@ -670,6 +675,7 @@ function previewHTML() {
   if (UT[a.type].beats === d.type && !a.emb) tags += '<span class="tag good">×1,5</span>';
   if (UT[d.type].beats === a.type && !d.emb) tags += '<span class="tag bad">×1,5</span>';
   if (terrainMul(G, G.cells[d.c], d) > 1.01) tags += '<span class="tag">' + I.shield + '×' + terrainMul(G, G.cells[d.c], d).toFixed(1).replace('.', ',') + '</span>';
+  var spl = splashOf(G, a, d); if (spl.length) tags += '<span class="tag good">' + I.fire + '+' + spl.length + '</span>';
   if (p.die) tags += '<span class="tag bad">' + I.skull + '</span>';
   tags += moraleTag(G, a) + moraleTag(G, d);
   return '<div class="pv"><div class="pvs"><div class="ufig sm">' + ART.figInline(figType(a), colA) + '</div>' + hpBar(a.hp, a.hp - p.back) + '</div>' +
@@ -904,7 +910,7 @@ function genMenu() {
   var G = B.G, u = unitById(G, B.sel), g = genOf(G, u); if (!g) return;
   var mine = u.f === G.player, si = ART.specInfo(g.spec), isSpec = g.spec === u.type || (g.spec === 'kale' && G.cells[u.c].t >= 3);
   modal('<div class="gm"><span class="gmp">' + ART.portrait(g, G.era) + '</span><div><h3>' + esc(g.name) + '</h3><div class="muted">' + rankLabel(g, G.era) + '</div>' +
-    '<span class="spec sm" style="--sc:' + si.col + '"><svg viewBox="0 0 24 24">' + si.icon + '</svg>' + si.name + '</span></div></div>' +
+    '<span class="spec sm" style="--sc:' + si.col + '"><svg viewBox="0 0 24 24">' + si.icon + '</svg>' + specName(g.spec, G.era) + '</span></div></div>' +
     '<div class="rinfo"><div>' + I.sword + '<span>Güç</span><b>+' + Math.round((genMul(g) - 1) * 100) + '%</b><i>' + (isSpec ? 'uzman: +' + Math.round((specMul(g) - 1) * 100) + '% daha' : 'uzmanlık dışı') + '</i></div>' +
     (g.skill ? '<div>' + I.medal + '<span>' + SKILLS[g.skill].name + '</span><i style="grid-column:2/-1">' + SKILLS[g.skill].desc + '</i></div>' : '') + '</div>' +
     '<div class="row">' + (mine ? '<button class="btn ghost" id="gRecall">Geri çağır</button>' : '') + '<button class="btn" id="gOk">Tamam</button></div>');
@@ -913,10 +919,10 @@ function genMenu() {
 }
 function assignMenu() {
   var G = B.G, u = unitById(G, B.sel), free = freeGenerals(G, G.player);
-  modal('<h3>General ata: ' + unitName(u) + '</h3><div class="choices">' + free.map(function (g) {
+  modal('<h3>General ata: ' + unitName(u) + '</h3><div class="choices" style="grid-template-columns:1fr">' + free.map(function (g) {
     var spec = g.spec === u.type || (g.spec === 'kale' && (G.cells[u.c].t >= 3)), si = ART.specInfo(g.spec);
     return '<button class="choice" data-g="' + g.id + '"><span class="por">' + ART.portrait(g, G.era) + '</span><div style="min-width:0"><div class="t">' + esc(g.name) + '</div>' +
-      '<div class="s">' + rankLabel(g, G.era) + ' · ' + SKILLS[g.skill].name + '</div><div class="s"><span class="spec sm" style="--sc:' + si.col + '"><svg viewBox="0 0 24 24">' + si.icon + '</svg>' + si.name + '</span>' + (spec ? ' <span class="good">✓ bu birliğe uygun</span>' : '') + '</div></div></button>';
+      '<div class="s">' + rankLabel(g, G.era) + '</div><div class="s"><b>' + SKILLS[g.skill].name + '</b>: ' + SKILLS[g.skill].desc + '</div><div class="s"><span class="spec sm" style="--sc:' + si.col + '"><svg viewBox="0 0 24 24">' + si.icon + '</svg>' + specName(g.spec, G.era) + '</span>' + (spec ? ' <span class="good">✓ bu birliğe uygun</span>' : '') + '</div></div></button>';
   }).join('') + '</div><div class="row"><button class="btn ghost" id="aNo">Vazgeç</button></div>');
   $('#aNo').onclick = closeModal;
   document.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () {
@@ -1029,6 +1035,7 @@ function animEvent(e, sp) {
     setTimeout(function () {
       fx({ k: 'text', c: e.dc, txt: '−' + e.dmg, col: '#ff8a6a' });
       if (e.back) fx({ k: 'text', c: e.ac, txt: '−' + e.back, col: '#ff8a6a' });
+      (e.splash || []).forEach(function (x) { fx({ k: 'text', c: x.c, txt: '−' + x.dmg, col: '#ff8a6a' }); if (x.kill) { SFX.kill(); fx({ k: 'boom', c: x.c }); } });
       if (e.killD || e.killA) { SFX.kill(); fx({ k: 'boom', c: e.killD ? e.dc : e.ac }); }
     }, dur * 0.55);
     d = dur + 150 / sp;

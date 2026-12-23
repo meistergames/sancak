@@ -128,19 +128,27 @@ var GENERALS = [
     look: { skin: '#d8a77c', hair: '#5a3b22', beard: 3, hat: 'kalpak' } },
   { id: 'kalebaba', era: 0, name: 'Kale Baba', epithet: 'Hiçbir sur düşmedi', spec: 'kale', skill: 'kusatma', unlock: 6,
     look: { skin: '#e9c19e', hair: '#bdbdbd', beard: 3, hat: 'crown' } },
-  { id: 'celikbiyik', era: 1, name: 'Çelik Bıyık', epithet: 'Siperlerin babası', spec: 'kilic', skill: 'kalkan', unlock: 0, look: { skin: '#e4b893', hair: '#2b2118', beard: 1, hat: 'kepi' } },
-  { id: 'topcukurt', era: 1, name: 'Topçu Kurt', epithet: 'Ateş hattının sesi', spec: 'okcu', skill: 'isabet', unlock: 3, look: { skin: '#cf9c76', hair: '#45362a', beard: 2, hat: 'pickel' } },
-  { id: 'gok', era: 1, name: 'Gök Süvari', epithet: 'Zırhlı kolun öncüsü', spec: 'atli', skill: 'akinci', unlock: 5, look: { skin: '#dcae88', hair: '#6b4a2c', beard: 0, hat: 'cap' } },
-  { id: 'sistilkisi', era: 1, name: 'Sis Tilkisi', epithet: 'Haberi önce o alır', spec: 'kale', skill: 'kusatma', unlock: 6, look: { skin: '#efc9a6', hair: '#a8a8a8', beard: 1, hat: 'bicorne' } },
-  { id: 'demirduvar', era: 2, name: 'Demir Duvar', epithet: 'Paletlerin komutanı', spec: 'atli', skill: 'kalkan', unlock: 0, look: { skin: '#d9a982', hair: '#2a2420', beard: 0, hat: 'beret' } },
-  { id: 'gecesahini', era: 2, name: 'Gece Şahini', epithet: 'Rotorların sesi', spec: 'okcu', skill: 'akinci', unlock: 3, look: { skin: '#b9875f', hair: '#16120f', beard: 1, hat: 'pilot' } },
-  { id: 'sessizkurt', era: 2, name: 'Sessiz Kurt', epithet: 'Görünmeyen birlik', spec: 'kilic', skill: 'isabet', unlock: 5, look: { skin: '#e6bb95', hair: '#4a3626', beard: 2, hat: 'helmetm' } },
-  { id: 'firtina', era: 2, name: 'Fırtına', epithet: 'Lojistiğin ustası', spec: 'kale', skill: 'kusatma', unlock: 6, look: { skin: '#d2a07a', hair: '#9a9a9a', beard: 1, hat: 'peaked' } }
+  { id: 'celikbiyik', era: 1, name: 'Çelik Bıyık', epithet: 'Siperlerin babası', spec: 'kilic', skill: 'siper', unlock: 0, look: { skin: '#e4b893', hair: '#2b2118', beard: 1, hat: 'kepi' } },
+  { id: 'topcukurt', era: 1, name: 'Topçu Kurt', epithet: 'Ateş hattının sesi', spec: 'okcu', skill: 'baraj', unlock: 3, look: { skin: '#cf9c76', hair: '#45362a', beard: 2, hat: 'pickel' } },
+  { id: 'gok', era: 1, name: 'Gök Süvari', epithet: 'Zırhlı kolun öncüsü', spec: 'atli', skill: 'hucum', unlock: 5, look: { skin: '#dcae88', hair: '#6b4a2c', beard: 0, hat: 'cap' } },
+  { id: 'sistilkisi', era: 1, name: 'Sis Tilkisi', epithet: 'Haberi önce o alır', spec: 'kale', skill: 'istihbarat', unlock: 6, look: { skin: '#efc9a6', hair: '#a8a8a8', beard: 1, hat: 'bicorne' } },
+  { id: 'demirduvar', era: 2, name: 'Demir Duvar', epithet: 'Paletlerin komutanı', spec: 'atli', skill: 'zirh', unlock: 0, look: { skin: '#d9a982', hair: '#2a2420', beard: 0, hat: 'beret' } },
+  { id: 'gecesahini', era: 2, name: 'Gece Şahini', epithet: 'Rotorların sesi', spec: 'okcu', skill: 'vurkac', unlock: 3, look: { skin: '#b9875f', hair: '#16120f', beard: 1, hat: 'pilot' } },
+  { id: 'sessizkurt', era: 2, name: 'Sessiz Kurt', epithet: 'Görünmeyen birlik', spec: 'kilic', skill: 'sizma', unlock: 5, look: { skin: '#e6bb95', hair: '#4a3626', beard: 2, hat: 'helmetm' } },
+  { id: 'firtina', era: 2, name: 'Fırtına', epithet: 'Lojistiğin ustası', spec: 'kale', skill: 'lojistik', unlock: 6, look: { skin: '#d2a07a', hair: '#9a9a9a', beard: 1, hat: 'peaked' } }
 ];
 var SKILLS = {
   kalkan:  { name: 'Kalkan Duvarı', desc: 'Birlik %25 daha az hasar alır.' },
   isabet:  { name: 'İsabetli Atış', desc: 'Okçu ise menzil +1; diğer birliklerde saldırı +%10.' },
   akinci:  { name: 'Akıncı', desc: 'Birlik her tur +1 hücre fazla hareket eder.' },
+  siper:      { name: 'Siper', desc: 'Birlik o tur yürümediyse savunması +%35.' },
+  baraj:      { name: 'Baraj Ateşi', desc: 'Hedefin yanındaki düşmanlar da hasarın %25’ini alır.' },
+  hucum:      { name: 'Hücum', desc: 'Saldırmadan önce yürüdüğü her hücre saldırıya +%8 ekler (en çok +%24).' },
+  istihbarat: { name: 'İstihbarat', desc: 'Sahadayken casus, suikast ve sabotaj şansın +%15; kendisine suikast yapılamaz.' },
+  zirh:       { name: 'Çelik Zırh', desc: 'Uzaktan ateşten ve hava saldırısından yarı hasar alır.' },
+  vurkac:     { name: 'Vur Kaç', desc: 'Saldırdıktan sonra 1 hücre çekilebilir.' },
+  sizma:      { name: 'Sızma', desc: 'Kıskaç ve ikmalsizlik işlemez; saldırırken yarı karşılık alır.' },
+  lojistik:   { name: 'Lojistik', desc: 'Yanındaki dost birlikler her tur +15 can kazanır; 2 hücre yakınında ikmal kesilmez.' },
   sifa:      { name: 'Şifa', desc: 'Birlik her tur nerede olursa olsun +25 can kazanır.', legend: 1 },
   bozkir:    { name: 'Bozkır Fırtınası', desc: '+1 hareket; düşman yok edince birlik 20 can kazanır.', legend: 1 },
   dahi:      { name: 'Dahi', desc: '2 hücre çevresindeki bütün dost birliklere saldırı +%15.', legend: 1 },
@@ -374,6 +382,13 @@ function addUnit(G, f, type, ci, lvl) {
 function unitAt(G, ci) { for (var i = 0; i < G.units.length; i++) if (G.units[i].c === ci) return G.units[i]; return null; }
 function unitById(G, id) { for (var i = 0; i < G.units.length; i++) if (G.units[i].id === id) return G.units[i]; return null; }
 function genOf(G, u) { if (!u || !u.gen || u.f < 0) return null; var gs = G.factions[u.f].generals; for (var i = 0; i < gs.length; i++) if (gs[i].id === u.gen) return gs[i]; return null; }
+/* bu yetenekteki general şu an bir birliğin başında mı? */
+function fieldSkill(G, fi, k) { return fi >= 0 && G.factions[fi].generals.some(function (g) { return g.unit && g.skill === k; }); }
+var CHARGE = 0.08, CHARGE_MAX = 3, SPLASH = 0.25, SPY_SKILL = 0.15;
+function splashOf(G, a, d) {
+  var g = genOf(G, a); if (!g || g.skill !== 'baraj') return [];
+  return G.cells[d.c].nb.map(function (j) { return unitAt(G, j); }).filter(function (e) { return e && e.id !== d.id && foe(G, e.f, a.f); });
+}
 function isNaval(u) { return UT[u.type].naval; }
 function unitMv(G, u) {
   if (u.emb) { var ge = genOf(G, u); return TRANSPORT.mv + (ge && ge.skill === 'derya' ? 1 : 0); }
@@ -459,7 +474,11 @@ function startTurn(G, fi, first) {
       if (genOf(G, u)) heal += 10;
       u.hp = Math.min(100, u.hp + heal);
     }
-    u.mp = unitMv(G, u); u.acted = !!UT[u.type].tower && !UT[u.type].tAtk; u.moved = false; u.chase = 0;
+    u.mp = unitMv(G, u); u.acted = !!UT[u.type].tower && !UT[u.type].tAtk; u.moved = false; u.chase = 0; u.run = 0;
+  });
+  if (!first) G.units.forEach(function (u) {
+    var g = u.f === fi && genOf(G, u); if (!g || g.skill !== 'lojistik') return;
+    G.cells[u.c].nb.forEach(function (j) { var o = unitAt(G, j); if (o && o.f === fi && !UT[o.type].tower) o.hp = Math.min(100, o.hp + 15); });
   });
   f.generals.forEach(function (g) { if (g.rest && g.rest <= G.turn) g.rest = 0; });
 }
@@ -567,7 +586,7 @@ function moveUnit(G, u, ci) {
   u.emb = r.emb ? 1 : 0;
   u.mp = r.cost >= 999 || r.stop ? 0 : Math.max(0, u.mp - r.cost);
   if (r.emb && !res[from].emb) u.mp = 0;
-  u.moved = true;
+  u.moved = true; u.run = (u.run || 0) + path.length - 1;
   G.log.push({ t: 'move', u: u.id, path: path, f: u.f, emb: u.emb });
   return path;
 }
@@ -660,7 +679,7 @@ function spyInfo(G, fi, ci, m) {
   var c = G.cells[ci], f = G.factions[fi], r = { ok: false, cost: SPY_COST, chance: 0, gain: 0 };
   if (!c || c.t !== 3 || c.f < 0 || c.f === fi) { r.why = 'Casus yalnız düşman şehrine'; return r; }
   r.gain = m === 'steal' ? Math.min(spyGain(G, c), G.factions[c.f].gold) : 0;
-  var ch = 0.55 + 0.08 * covertLv(G, fi, 'casus') - (unitAt(G, ci) ? 0.10 : 0) + (origOf(c) !== c.f ? 0.05 : 0);
+  var ch = 0.55 + 0.08 * covertLv(G, fi, 'casus') - (unitAt(G, ci) ? 0.10 : 0) + (origOf(c) !== c.f ? 0.05 : 0) + (fieldSkill(G, fi, 'istihbarat') ? SPY_SKILL : 0);
   r.chance = Math.max(0.1, Math.min(0.9, ch));
   if (isAlly(G, fi, c.f)) r.why = 'Müttefike casus gönderilmez';
   else if (G.spyUsed && G.spyUsed[fi] === G.turn) r.why = 'Bu tur casus gönderdin';
@@ -700,7 +719,7 @@ function assnInfo(G, fi, uid) {
   var u = G.units.filter(function (x) { return x.id === uid; })[0], r = { ok: false, cost: ASSN_COST, chance: 0 };
   var g = u && genOf(G, u);
   if (!g || u.f === fi) { r.why = 'Suikastçı yalnız düşman generaline'; return r; }
-  var ch = 0.40 + 0.08 * covertLv(G, fi, 'suikast') - 0.07 * (depthOf(G, G.cells[u.c], u.f) - 1) - (g.legend ? 0.10 : 0);
+  var ch = 0.40 + 0.08 * covertLv(G, fi, 'suikast') - 0.07 * (depthOf(G, G.cells[u.c], u.f) - 1) - (g.legend ? 0.10 : 0) + (fieldSkill(G, fi, 'istihbarat') ? SPY_SKILL : 0);
   var c = G.cells[u.c], ring = {}; ring[c.i] = 1;
   c.nb.forEach(function (j) { ring[j] = 1; G.cells[j].nb.forEach(function (k) { ring[k] = 1; }); });
   G.units.forEach(function (x) {
@@ -708,7 +727,8 @@ function assnInfo(G, fi, uid) {
     if (x.f === u.f || isAlly(G, x.f, u.f)) ch -= 0.04; else if (x.f === fi) ch += 0.04;
   });
   r.chance = Math.max(0.05, Math.min(0.85, ch));
-  if (isAlly(G, fi, u.f)) r.why = 'Müttefike suikast olmaz';
+  if (g.skill === 'istihbarat') { r.chance = 0; r.why = g.name + ' suikastı önceden haber alır'; }
+  else if (isAlly(G, fi, u.f)) r.why = 'Müttefike suikast olmaz';
   else if (G.assnUsed && G.assnUsed[fi] === G.turn) r.why = 'Bu tur suikastçı gönderdin';
   else if (G.factions[fi].gold < ASSN_COST) r.why = 'Yetersiz altın';
   else r.ok = true;
@@ -729,7 +749,7 @@ function sabInfo(G, fi, ci, what) {
   var c = G.cells[ci], r = { ok: false, cost: ASSN_COST, chance: 0 };
   if (!c || c.t !== 3 || c.f < 0 || c.f === fi) { r.why = 'Sabotaj yalnız düşman şehrine'; return r; }
   var lv = what === 'city' ? c.lv - 1 : what === 'smith' ? c.smith : c.port;
-  var ch = 0.45 + 0.08 * covertLv(G, fi, 'suikast') - (unitAt(G, ci) ? 0.10 : 0) - 0.05 * (depthOf(G, c, c.f) - 1) - (c.cap ? 0.10 : 0);
+  var ch = 0.45 + 0.08 * covertLv(G, fi, 'suikast') - (unitAt(G, ci) ? 0.10 : 0) - 0.05 * (depthOf(G, c, c.f) - 1) - (c.cap ? 0.10 : 0) + (fieldSkill(G, fi, 'istihbarat') ? SPY_SKILL : 0);
   r.chance = Math.max(0.05, Math.min(0.85, ch));
   if (isAlly(G, fi, c.f)) r.why = 'Müttefike sabotaj olmaz';
   else if (lv <= 0) r.why = what === 'city' ? 'Şehir daha fazla düşmez' : what === 'smith' ? 'Demirci yok' : 'Liman yok';
@@ -790,6 +810,8 @@ function stat(G, u, kind, vs, cell, attacking) {
     m *= genMul(g);
     if (g.spec === u.type) m *= specMul(g);
     if (g.skill === 'isabet' && kind === 'atk' && T.rng < 2) m *= 1.1;
+    if (g.skill === 'siper' && kind === 'def' && !u.moved && !u.emb) m *= 1.35;
+    if (g.skill === 'hucum' && kind === 'atk' && attacking && u.run) m *= 1 + CHARGE * Math.min(CHARGE_MAX, u.run);
     if (g.skill === 'kusatma' && cell && (cell.t === 3 || cell.t === 4)) m *= kind === 'def' && !attacking ? 1.3 : (kind === 'atk' && attacking ? 1.25 : 1);
     if (g.spec === 'kale' && cell && (cell.t === 3 || cell.t === 4)) m *= specMul(g);
     if (g.skill === 'derya' && (isNaval(u) || u.emb) && kind === 'atk') m *= u.emb ? 1 / 0.6 : 1.3;
@@ -988,6 +1010,7 @@ var SUPPLY_RANGE = 3, SUPPLY_BY_ERA = [0, 3, 4];
 function supplied(G, u) {
   if (!G.era || u.emb || UT[u.type].naval || UT[u.type].tower || u.f < 0) return true;
   var c = G.cells[u.c];
+  if (G.factions[u.f].generals.some(function (g) { var x = g.unit && g.skill === 'lojistik' && unitById(G, g.unit); return x && hd(G.cells[x.c], c) <= 2; })) return true;
   for (var i = 0; i < G.cells.length; i++) {
     var o = G.cells[i];
     if ((o.t === 3 || o.t === 4) && (o.f === u.f || isAlly(G, o.f, u.f)) && hd(o, c) <= (SUPPLY_BY_ERA[G.era] || SUPPLY_RANGE)) return true;
@@ -998,8 +1021,8 @@ var MORALE_UP = { destek: { m: 1.1, name: 'Destek' }, zafer: { m: 1.1, name: 'Za
 /* birliğin bütün moral durumu: m çarpanı, düşüş türü, yükselişler ve düşüş derecesi (0, 1 ya da 2 ok) */
 function moraleInfo(G, u) {
   if (!u || UT[u.type].tower || u.c === undefined) return { m: 1, down: null, ups: [], lvl: 0 };
-  var g = genOf(G, u), firm = g && g.skill === 'sarsilmaz';
-  var down = firm ? null : morale(G, u), ups = [], m = down ? MORALE[down].m : 1;
+  var g = genOf(G, u), firm = g && g.skill === 'sarsilmaz', sly = g && g.skill === 'sizma';
+  var down = firm || sly ? null : morale(G, u), ups = [], m = down ? MORALE[down].m : 1;
   var c = G.cells[u.c], friends = 0, foes = 0, fear = false;
   for (var k = 0; k < c.nb.length; k++) {
     var o = unitAt(G, c.nb[k]); if (!o) continue;
@@ -1007,7 +1030,7 @@ function moraleInfo(G, u) {
     else if (foe(G, o.f, u.f)) { foes++; var go = genOf(G, o); if (go && go.skill === 'korku') fear = true; }
   }
   if (fear && !firm) { m *= MORALE_UP.korku.m; ups.push('korku'); }
-  if (G.era && !firm && !supplied(G, u)) { m *= MORALE_UP.ikmal.m; ups.push('ikmal'); }
+  if (G.era && !firm && !sly && !supplied(G, u)) { m *= MORALE_UP.ikmal.m; ups.push('ikmal'); }
   if (friends >= 2) { m *= MORALE_UP.destek.m; ups.push('destek'); }
   if (firm || (u.won && G.turn - u.won <= 1)) { m *= MORALE_UP.zafer.m; ups.push('zafer'); }
   var lvl = m > 1.001 ? 1 : m < 0.999 ? ((down === 'cevrili' || foes >= 4) ? -2 : -1) : 0;
@@ -1074,6 +1097,7 @@ function predict(G, a, d) {
   var D = stat(G, d, 'def', a, cd, false) * (feth ? (cd.mt ? 1.3 : 1) : terrainMul(G, cd, d));
   var dmg = 24 * Math.pow(A / Math.max(1, D), 0.7) * (dist > 1 ? 0.85 : 1);
   var gd = genOf(G, d); if (gd && gd.skill === 'kalkan') dmg *= 0.75;
+  if (gd && gd.skill === 'zirh' && dist > 1) dmg *= 0.5;
   dmg = Math.max(4, dmg);
   var left = d.hp - dmg, back = 0;
   if (left > 0) {
@@ -1087,6 +1111,7 @@ function predict(G, a, d) {
       var D2 = a.emb ? stat(G, Object.assign({}, a, { emb: 0 }), 'def', d, ca, false) * 0.7 : stat(G, a, 'def', d, ca, false) * terrainMul(G, ca, a);
       back = 24 * 0.6 * Math.pow(A2 / Math.max(1, D2), 0.7);
       var ga = genOf(G, a); if (ga && ga.skill === 'kalkan') back *= 0.75;
+      if (ga && (ga.skill === 'sizma' || (ga.skill === 'zirh' && dist > 1))) back *= 0.5;
       back = Math.max(2, back);
     }
   }
@@ -1101,7 +1126,8 @@ function attack(G, a, d, R) {
   if (killD) back = 0;
   else if (back) { a.hp -= back; killA = a.hp <= 0; }
   a.acted = true; a.mp = 0;
-  var ga = genOf(G, a), gdd = genOf(G, d);
+  var ga = genOf(G, a), gdd = genOf(G, d), spl = splashOf(G, a, d);
+  a.run = 0;
   if (ga) ga.gained += 5;
   var ev = { t: 'attack', a: a.id, d: d.id, ac: a.c, dc: d.c, dmg: dmg, back: back, killD: killD, killA: killA, af: a.f, df: d.f, ranged: linkDist(ca, cd) > 1, naval: isNaval(a), atype: a.type, dtype: d.type, aemb: a.emb, demb: d.emb, ahp: a.hp, dhp: d.hp };
   G.log.push(ev);
@@ -1119,6 +1145,13 @@ function attack(G, a, d, R) {
   }
   if (killD) { removeUnit(G, d); a.kills++; if (ga) ga.gained += 15; if (a.kills % 2 === 0 && a.lvl < 3) a.lvl++; if (a.f === G.player) G.stats.kills++; }
   if (killA) removeUnit(G, a);
+  // baraj ateşi: hedefin yanındaki düşmanlar da pay alır
+  spl.forEach(function (e) {
+    var sd = Math.max(2, Math.round(dmg * SPLASH)); e.hp -= sd;
+    (ev.splash = ev.splash || []).push({ c: e.c, dmg: sd, kill: e.hp <= 0 });
+    if (e.hp <= 0) { removeUnit(G, e); if (ga) ga.gained += 15; a.kills++; if (a.f === G.player) G.stats.kills++; }
+  });
+  if (ga && ga.skill === 'vurkac' && !killA && !a.emb) a.mp = 1;
   // atlı takibi: düşmanı yok eden atlı 1 hücre daha hareket edebilir (saldıramaz)
   if (killD && !killA && UT[a.type].pursue && !a.emb) { a.acted = false; a.mp = Math.max(a.mp, 1); a.chase = (a.chase || 0) + 1; G.log.push({ t: 'chase', u: a.id, c: a.c }); }
   return ev;
@@ -1140,7 +1173,7 @@ function canAir(G, fi, d) {
   var cd = G.cells[d.c];
   return G.cells.some(function (c) { return c.t === 3 && c.f === fi && hd(c, cd) <= AIR_RANGE; });
 }
-function airDmg(G, d) { return Math.round(AIR_DMG * (UT[d.type].tower ? 0.5 : 1) * (G.cells[d.c].mt ? 0.8 : 1)); }
+function airDmg(G, d) { return Math.round(AIR_DMG * (UT[d.type].tower ? 0.5 : 1) * (G.cells[d.c].mt ? 0.8 : 1) * ((genOf(G, d) || {}).skill === 'zirh' ? 0.5 : 1)); }
 function airStrike(G, fi, did) {
   var d = unitById(G, did); if (!canAir(G, fi, d)) return null;
   G.airUsed = G.airUsed || []; G.airUsed[fi] = G.turn;
@@ -1724,5 +1757,5 @@ function runAI(G, fi, R) { var it = aiTurn(G, fi, R); while (!it.next().done) { 
 if (typeof module !== 'undefined') module.exports = {
   recordHist: recordHist, setMaps: function (m) { MAPS = m; }, newGame: newGame, endTurn: endTurn, runAI: runAI, aiTurn: aiTurn, reach: reach, moveUnit: moveUnit,
   attack: attack, canAttack: canAttack, predict: predict, recruit: recruit, upgrade: upgrade, upgradeInfo: upgradeInfo, recruitInfo: recruitInfo,
-  assignGeneral: assignGeneral, income: income, annexInfo: annexInfo, answerDeal: answerDeal, dealHint: dealHint, dealNeed: dealNeed, annex: annex, isAlly: isAlly, allyCount: allyCount, makeAlly: makeAlly, proposeDeal: proposeDeal, applyDeal: applyDeal, aiOffer: aiOffer, cedeCell: cedeCell, power: power, morale: morale, moraleInfo: moraleInfo, MORALE: MORALE, MORALE_UP: MORALE_UP, LEGENDS: LEGENDS, MAX_GENS: MAX_GENS, ROLE_TYPE: ROLE_TYPE, SKILLS: SKILLS, armyCap: armyCap, armySize: armySize, UPGRADES: UPGRADES, DIFF_MEDAL: DIFF_MEDAL, ANNEX_STEP: ANNEX_STEP, cityShare: cityShare, buildTower: buildTower, trade: trade, tradeInfo: tradeInfo, towerInfo: towerInfo, TOWERS: TOWERS, TRADE_MAX: TRADE_MAX, unitAt: unitAt, GENERALS: GENERALS, LEVELS: LEVELS, canAir: canAir, airStrike: airStrike, spyInfo: spyInfo, terrainMul: terrainMul, HANDI: HANDI, handi: handi, lastStand: lastStand, LAST_DEF: LAST_DEF, LAST_N: LAST_N, patchSave: patchSave, CIVIC: CIVIC, civicGold: civicGold, RES: RES, resGold: resGold, RES_IRON: RES_IRON, sabInfo: sabInfo, sabotage: sabotage, sendSpy: sendSpy, assnInfo: assnInfo, assassinate: assassinate, revoltChance: revoltChance, angry: angry, SPY_COST: SPY_COST, ASSN_COST: ASSN_COST, airReady: airReady, airDmg: airDmg, AIR_RANGE: AIR_RANGE, ERA_LEVELS: ERA_LEVELS, levelsOf: levelsOf, setEra: setEra, supplied: supplied, UT: UT, starsFor: starsFor, rng: rng
+  assignGeneral: assignGeneral, income: income, annexInfo: annexInfo, answerDeal: answerDeal, dealHint: dealHint, dealNeed: dealNeed, annex: annex, isAlly: isAlly, allyCount: allyCount, makeAlly: makeAlly, proposeDeal: proposeDeal, applyDeal: applyDeal, aiOffer: aiOffer, cedeCell: cedeCell, power: power, morale: morale, moraleInfo: moraleInfo, MORALE: MORALE, MORALE_UP: MORALE_UP, LEGENDS: LEGENDS, MAX_GENS: MAX_GENS, ROLE_TYPE: ROLE_TYPE, SKILLS: SKILLS, armyCap: armyCap, armySize: armySize, UPGRADES: UPGRADES, DIFF_MEDAL: DIFF_MEDAL, ANNEX_STEP: ANNEX_STEP, cityShare: cityShare, buildTower: buildTower, trade: trade, tradeInfo: tradeInfo, towerInfo: towerInfo, TOWERS: TOWERS, TRADE_MAX: TRADE_MAX, unitAt: unitAt, GENERALS: GENERALS, LEVELS: LEVELS, canAir: canAir, airStrike: airStrike, splashOf: splashOf, SPLASH: SPLASH, spyInfo: spyInfo, terrainMul: terrainMul, HANDI: HANDI, handi: handi, lastStand: lastStand, LAST_DEF: LAST_DEF, LAST_N: LAST_N, patchSave: patchSave, CIVIC: CIVIC, civicGold: civicGold, RES: RES, resGold: resGold, RES_IRON: RES_IRON, sabInfo: sabInfo, sabotage: sabotage, sendSpy: sendSpy, assnInfo: assnInfo, assassinate: assassinate, revoltChance: revoltChance, angry: angry, SPY_COST: SPY_COST, ASSN_COST: ASSN_COST, airReady: airReady, airDmg: airDmg, AIR_RANGE: AIR_RANGE, ERA_LEVELS: ERA_LEVELS, levelsOf: levelsOf, setEra: setEra, supplied: supplied, UT: UT, starsFor: starsFor, rng: rng
 };
