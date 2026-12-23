@@ -149,10 +149,10 @@ var SKILLS = {
   vurkac:     { name: 'Vur Kaç', desc: 'Saldırdıktan sonra 1 hücre çekilebilir.' },
   sizma:      { name: 'Sızma', desc: 'Kıskaç ve ikmalsizlik işlemez; saldırırken yarı karşılık alır.' },
   lojistik:   { name: 'Lojistik', desc: 'Yanındaki dost birlikler her tur +15 can kazanır; 2 hücre yakınında ikmal kesilmez.' },
-  sifa:      { name: 'Şifa', desc: 'Birlik her tur nerede olursa olsun +25 can kazanır.', legend: 1 },
+  sifa:      { name: 'Şifa', desc: 'Birlik her tur, düşman toprağında bile, fazladan +25 can kazanır.', legend: 1 },
   bozkir:    { name: 'Bozkır Fırtınası', desc: '+1 hareket; düşman yok edince birlik 20 can kazanır.', legend: 1 },
   dahi:      { name: 'Dahi', desc: '2 hücre çevresindeki bütün dost birliklere saldırı +%15.', legend: 1 },
-  feth:      { name: 'Fetih', desc: 'Şehir ve kaleye saldırırken surların savunma bonusu işlemez.', legend: 1 },
+  feth:      { name: 'Fetih', desc: 'Şehir ve kaleye saldırırken surlar işlemez, saldırı +%20.', legend: 1 },
   derya:     { name: 'Derya Beyi', desc: 'Denizde +1 hareket ve saldırı +%30; çıkarma cezası yok.', legend: 1 },
   pusu:      { name: 'Pusu', desc: 'Saldırdığında düşman karşılık veremez.', legend: 1 },
   sarsilmaz: { name: 'Sarsılmaz', desc: 'Birliğin morali hiç düşmez, hep coşkuludur (+%10).', legend: 1 },
@@ -467,13 +467,13 @@ function startTurn(G, fi, first) {
     if (u.build && !first) {
       u.build--;
       if (!u.build) G.log.push({ t: 'tower', u: u.id, c: u.c, f: fi });
-    } else if (!first && genOf(G, u) && genOf(G, u).skill === 'sifa') {
-      u.hp = Math.min(100, u.hp + 25);
     } else if (!first && !u.emb && c.f === fi && supplied(G, u)) {
       var heal = c.t === 3 ? 15 + 3 * c.lv : c.t === 4 ? 18 : 6;
       if (genOf(G, u)) heal += 10;
       u.hp = Math.min(100, u.hp + heal);
     }
+    // şifa her yerde işler ve normal iyileşmenin üstüne eklenir
+    if (!first && genOf(G, u) && genOf(G, u).skill === 'sifa') u.hp = Math.min(100, u.hp + 25);
     u.mp = unitMv(G, u); u.acted = !!UT[u.type].tower && !UT[u.type].tAtk; u.moved = false; u.chase = 0; u.run = 0;
   });
   if (!first) G.units.forEach(function (u) {
@@ -1094,6 +1094,7 @@ function predict(G, a, d) {
   var ca = G.cells[a.c], cd = G.cells[d.c], dist = linkDist(ca, cd);
   var A = stat(G, a, 'atk', d, cd, true);
   var gA = genOf(G, a), feth = gA && gA.skill === 'feth' && (cd.t === 3 || cd.t === 4);
+  if (feth) A *= 1.2;
   var D = stat(G, d, 'def', a, cd, false) * (feth ? (cd.mt ? 1.3 : 1) : terrainMul(G, cd, d));
   var dmg = 24 * Math.pow(A / Math.max(1, D), 0.7) * (dist > 1 ? 0.85 : 1);
   var gd = genOf(G, d); if (gd && gd.skill === 'kalkan') dmg *= 0.75;

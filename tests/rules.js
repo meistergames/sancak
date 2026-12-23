@@ -256,5 +256,8 @@ console.log('✓ senaryo seçenekleri');
   r = duel('zirh', 'def', { era: 2 }); const c1 = E.airDmg(r.g, r.me); r.G0.skill = null; assert(c1 <= E.airDmg(r.g, r.me) * 0.55, 'zırh hava');
   r = duel('istihbarat', 'def'); const foeF = r.en.f; r.g.factions[foeF].gold = 999; assert(!E.assnInfo(r.g, foeF, r.me.id).ok, 'suikast yapılamaz');
   const ct = r.g.cells.find(x => x.t === 3 && x.f === foeF), s1 = E.spyInfo(r.g, P, ct.i, 'incite').chance; r.G0.unit = 0; assert(s1 > E.spyInfo(r.g, P, ct.i, 'incite').chance, 'casus şansı');
+  const heal = sk => { const g = E.newGame({ era: 0, level: 0, player: gens && fresh().factions[P].id, generals: [E.LEGENDS.find(l => l.id === 'selahaddin')], seed: 3 }), p = g.player, G0 = g.factions[p].generals[0]; G0.skill = sk;
+    const u = g.units.find(x => x.f === p && g.cells[x.c].t === 3); u.hp = 30; u.gen = G0.id; G0.unit = u.id; g.units = [u]; g.cur = p; let n = 0; do { E.endTurn(g); } while (g.cur !== p && n++ < 20); return u.hp; };
+  assert(heal('sifa') === heal(null) + 25, 'şifa kendi şehrinde de fazladan iyileştirmeli');
   console.log('✓ general yetenekleri'); }
 console.log('KURAL TESTLERİ TAMAM');
