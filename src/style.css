@@ -681,3 +681,6 @@ p.bad { color: #ff8a6a; }
 #film .fh b { font: 700 20px var(--f-num); color: var(--brass); white-space: nowrap; } #film .fh span { color: #ffb199; font-size: 15px; text-align: right; }
 #film .fbar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 1px; } #film .fbar i { transition: flex .25s; }
 #film .fleg { display: flex; gap: 16px; min-height: 22px; } #film .fleg span { display: inline-flex; align-items: center; gap: 6px; } #film .fleg svg { width: 30px; height: 20px; border-radius: 2px; }
+.tip .tn { font: 700 12px var(--f-num); color: var(--brass2); opacity: .8; font-style: normal; margin-right: 8px; } .tip button { font-size: 13px; }
+.coach { animation: coach 1s ease-in-out infinite alternate; } @keyframes coach { from { box-shadow: 0 0 0 0 rgba(255,223,107,.9); } to { box-shadow: 0 0 0 9px rgba(255,223,107,.25); } }
+#learn { width: 100%; margin: 4px 0 12px; }

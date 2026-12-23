@@ -642,7 +642,14 @@ var ART = (function () {
       '<linearGradient id="' + id + 's" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4e8ec"/><stop offset=".5" stop-color="#9aa3ab"/><stop offset="1" stop-color="#4f575e"/></linearGradient>' +
       '<linearGradient id="' + id + 'k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + skinL + '"/><stop offset="1" stop-color="' + skinD + '"/></linearGradient>' +
       '<linearGradient id="' + id + 'h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + L.hair + '"/><stop offset="1" stop-color="' + hairD + '"/></linearGradient>' +
+      '<linearGradient id="' + id + 'w" x1="0" y1="0" x2="1" y2=".55"><stop offset="0" stop-color="#fff2cf" stop-opacity=".42"/><stop offset=".45" stop-color="#fff2cf" stop-opacity="0"/><stop offset=".58" stop-color="#1a0f22" stop-opacity=".05"/><stop offset="1" stop-color="#120a1c" stop-opacity=".62"/></linearGradient>' +
+      '<radialGradient id="' + id + 'v" cx="46%" cy="42%" r="66%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></radialGradient>' +
+      '<radialGradient id="' + id + 'c" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#c8553d" stop-opacity=".34"/><stop offset="1" stop-color="#c8553d" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="' + id + 'f" x1="0" y1="0" x2="1" y2="0"><stop offset=".45" stop-color="#2a1210" stop-opacity="0"/><stop offset="1" stop-color="#2a1210" stop-opacity=".55"/></linearGradient>' +
+      '<clipPath id="' + id + 'q"><path d="M34 40q0-15 16-16 16 1 16 16l-1 12q-4 13-15 15-11-2-15-15z"/></clipPath>' +
       '</defs><rect width="100" height="100" fill="url(#' + id + 'b)"/>' +
+      // arkada savaş dumanı ve ışık huzmesi
+      '<path d="M0 0h34L6 100H0z" fill="#ffe2a0" opacity=".10"/><path d="M0 62q14-10 28-3t30-5 42 4v42H0z" fill="#000" opacity=".22"/><path d="M0 70q20-8 38 0t62-4v34H0z" fill="' + shade(bgc, 0.18) + '" opacity=".5"/>' +
       // sancak arka planı (uzmanlık rengi)
       '<path d="M62 0h26v46l-13-8-13 8z" fill="' + sp.col + '" opacity=".55"/>' +
       '<path d="M0 100l3-24q18-14 47-15 29 1 47 15l3 24z" fill="' + cape + '"/>' +
@@ -666,13 +673,16 @@ var ART = (function () {
       // baş
       '<ellipse cx="33.5" cy="46" rx="2.6" ry="4" fill="' + skinD + '"/><ellipse cx="66.5" cy="46" rx="2.6" ry="4" fill="' + skinD + '"/>' +
       '<path d="M34 40q0-15 16-16 16 1 16 16l-1 12q-4 13-15 15-11-2-15-15z" fill="url(#' + id + 'k)"/>' +
-      '<path d="M36 50q2 9 8 13M64 50q-2 9-8 13" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="2"/>';
+      '<path d="M36 50q2 9 8 13M64 50q-2 9-8 13" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="2"/>' +
+      // yüz hacmi: sağ yan gölge, yanak rengi, burun ve alın ışığı, göz çukuru
+      '<g clip-path="url(#' + id + 'q)"><rect x="33" y="22" width="34" height="48" fill="url(#' + id + 'f)"/><ellipse cx="40" cy="53" rx="6" ry="4.500" fill="url(#' + id + 'c)"/><ellipse cx="60" cy="53" rx="6" ry="4.500" fill="url(#' + id + 'c)"/><ellipse cx="41.500" cy="45" rx="5.500" ry="3.600" fill="#2a1210" opacity=".22"/><ellipse cx="58.500" cy="45" rx="5.500" ry="3.600" fill="#2a1210" opacity=".28"/><path d="M48.400 43l-1 9q1.400 2 2.600 1.400l.4-10z" fill="#fff" opacity=".22"/><path d="M52 44l2.600 9.500-3.400 1.600z" fill="#2a1210" opacity=".26"/><ellipse cx="44" cy="34" rx="7" ry="4" fill="#fff" opacity=".14"/></g>';
     if (['helm', 'hood', 'helmetm', 'pilot', 'sarik', 'kavuk', 'mighfer', 'tolga', 'kurk'].indexOf(L.hat) < 0) s += '<path d="M34 42q-2-16 16-17 18 1 16 17-3-8-5-9-11 3-22 0-3 1-5 9z" fill="url(#' + id + 'h)"/>';
     // kaşlar, gözler
     s += '<path d="M37 41.5l9 1.6M63 41.5l-9 1.6" stroke="' + hairD + '" stroke-width="2.6" stroke-linecap="round"/>' +
       '<path d="M38 44.5q4-1.5 7 .5M62 44.5q-4-1.5-7 .5" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1"/>' +
       '<ellipse cx="41.5" cy="46.5" rx="3" ry="1.5" fill="#efe6d6"/><ellipse cx="58.5" cy="46.5" rx="3" ry="1.5" fill="#efe6d6"/>' +
-      '<circle cx="42" cy="46.6" r="1.25" fill="#20160f"/><circle cx="58" cy="46.6" r="1.25" fill="#20160f"/>' +
+      '<circle cx="42" cy="46.500" r="1.450" fill="#4a2f1a"/><circle cx="58" cy="46.500" r="1.450" fill="#4a2f1a"/><circle cx="42" cy="46.500" r=".8" fill="#0c0705"/><circle cx="58" cy="46.500" r=".8" fill="#0c0705"/><circle cx="41.500" cy="46" r=".4" fill="#fff"/><circle cx="57.500" cy="46" r=".4" fill="#fff"/>' +
+      '<path d="M38.300 45.900q3.200-2 6.400.3M55.300 46.200q3.200-2.300 6.400-.3" fill="none" stroke="#1c0f0a" stroke-width="1" stroke-linecap="round"/>' +
       '<path d="M50 45l-2.2 9q2.2 1.6 4.4 0" fill="none" stroke="' + skinD + '" stroke-width="1.3" stroke-linejoin="round"/>' +
       '<path d="M45 60q5 1.2 10 0" fill="none" stroke="#5e3324" stroke-width="1.5" stroke-linecap="round"/>';
     if (L.scar) s += '<path d="M60 40l4 10" stroke="#a0574a" stroke-width="1.2"/>';
@@ -707,6 +717,7 @@ var ART = (function () {
       '<path d="M30 22q20-22 40 0-6 2-20-4-14 6-20 4z" fill="#b2392f"/><path d="M50 18q-1-8 0-12" stroke="#b2392f" stroke-width="5" stroke-linecap="round"/>';
     if (h === 'tolga') s += '<path d="M31 44q-2-26 19-26t19 26l-4-2q-2-14-15-15-13 1-15 15z" fill="#b87a3a" stroke="#5a3a14" stroke-width="1"/>' +
       '<path d="M31 37h38" stroke="#e0b06a" stroke-width="1.6"/><path d="M50 18v-6M44 13h12" stroke="#5a3a14" stroke-width="2"/><path d="M44 12q6-9 12 0z" fill="#e9e2cf"/>';
+    s += '<rect width="100" height="100" fill="url(#' + id + 'w)"/><rect width="100" height="100" fill="url(#' + id + 'v)"/>';
     if (L.legend) s += '<rect x="1.5" y="1.5" width="97" height="97" rx="6" fill="none" stroke="#e3c25c" stroke-width="3"/><path d="M8 8l4 7 4-7 4 7 4-7v10H8z" fill="#e3c25c"/>';
     // uzmanlık rozeti
     if (!opt || !opt.nobadge) s += '<circle cx="84" cy="84" r="13" fill="' + sp.col + '" stroke="#f3ecdc" stroke-width="2.4"/><g transform="translate(73.5 73.5) scale(.875)">' + sp.icon + '</g>';
@@ -720,65 +731,99 @@ var ART = (function () {
   }
   /* bina simgeleri (canvas), parşömen tonlarında */
   var BIMG = {};
-  /* izometrik ev: önde alınlık duvar, sağda gölgeli yan duvar, kiremit çatı */
-  function house(x, y, w, h, roof) {
-    var d = w * 0.45, e = w * 0.28, rh = h * 0.7, f = function (n) { return Math.round(n * 10) / 10; };
-    var s = '<path d="M' + f(x + w) + ' ' + f(y) + 'L' + f(x + w + d) + ' ' + f(y - e) + 'L' + f(x + w + d) + ' ' + f(y - h - e) + 'L' + f(x + w) + ' ' + f(y - h) + 'z" fill="#b9a681" stroke="#3a2a1a" stroke-width=".7"/>';
-    s += '<path d="M' + f(x) + ' ' + f(y) + 'V' + f(y - h) + 'L' + f(x + w / 2) + ' ' + f(y - h - rh) + 'L' + f(x + w) + ' ' + f(y - h) + 'V' + f(y) + 'z" fill="#eadfc4" stroke="#3a2a1a" stroke-width=".7"/>';
-    s += '<path d="M' + f(x + w / 2) + ' ' + f(y - h - rh) + 'L' + f(x + w / 2 + d) + ' ' + f(y - h - rh - e) + 'L' + f(x + w + d + 0.8) + ' ' + f(y - h - e + 0.6) + 'L' + f(x + w + 0.8) + ' ' + f(y - h + 0.6) + 'z" fill="' + roof + '" stroke="#3a2a1a" stroke-width=".7"/>';
-    s += '<rect x="' + f(x + w * 0.38) + '" y="' + f(y - h * 0.55) + '" width="' + f(w * 0.24) + '" height="' + f(h * 0.55) + '" fill="#5a4026"/>';
-    if (h > 7) s += '<rect x="' + f(x + w * 0.4) + '" y="' + f(y - h - rh * 0.45) + '" width="' + f(w * 0.2) + '" height="' + f(rh * 0.3) + '" fill="#4a3a28"/>';
+  /* izometrik yapı parçaları: (x, y) ön köşe, w sola, d sağa derinlik, h yükseklik; ışık soldan */
+  function n1(v) { return Math.round(v * 10) / 10; }
+  function poly(p, fill, st) { return '<path d="M' + p.map(function (q) { return n1(q[0]) + ' ' + n1(q[1]); }).join('L') + 'z" fill="' + fill + '"' + (st === 0 ? '' : ' stroke="rgba(45,32,20,.55)" stroke-width=".45" stroke-linejoin="round"') + '/>'; }
+  function box(x, y, w, d, h, wall) {
+    var F = [x, y], L = [x - w, y - w / 2], R = [x + d, y - d / 2], up = function (q) { return [q[0], q[1] - h]; }, B = [x - w + d, y - (w + d) / 2];
+    return poly([F, L, up(L), up(F)], wall) + poly([F, R, up(R), up(F)], shade(wall, -0.24)) + poly([up(F), up(L), up(B), up(R)], shade(wall, 0.12));
+  }
+  function win(x, y, w, d, h, rows, cols, col) {
+    var s = ''; for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+      var t = (c + 0.35) / cols, yy = y - h * (r + 0.55) / rows; s += '<path d="M' + n1(x - w * t) + ' ' + n1(yy - w * t / 2) + 'v' + n1(-h * 0.3 / rows) + 'l' + n1(-w * 0.3 / cols) + ' ' + n1(-w * 0.15 / cols) + 'v' + n1(h * 0.3 / rows) + 'z" fill="' + col + '"/>' +
+        '<path d="M' + n1(x + d * t) + ' ' + n1(yy - d * t / 2) + 'v' + n1(-h * 0.3 / rows) + 'l' + n1(d * 0.3 / cols) + ' ' + n1(-d * 0.15 / cols) + 'v' + n1(h * 0.3 / rows) + 'z" fill="' + shade(col, -0.2) + '"/>'; }
     return s;
   }
-  function tower(x, y, w, h, top) {
-    var s = '<rect x="' + x + '" y="' + (y - h) + '" width="' + w + '" height="' + h + '" fill="#d8ceb8" stroke="#3a2a1a" stroke-width=".8"/>' +
-      '<rect x="' + (x + w * 0.62) + '" y="' + (y - h) + '" width="' + (w * 0.38) + '" height="' + h + '" fill="#b3a68c"/>';
-    if (top === 'roof') s += '<path d="M' + (x - 1) + ' ' + (y - h) + 'L' + (x + w / 2) + ' ' + (y - h - w * 1.3) + 'L' + (x + w + 1) + ' ' + (y - h) + 'z" fill="#a8432f" stroke="#3a2a1a" stroke-width=".8"/>';
-    else if (top === 'dome') s += '<path d="M' + (x - 1) + ' ' + (y - h) + 'Q' + (x + w / 2) + ' ' + (y - h - w * 1.4) + ' ' + (x + w + 1) + ' ' + (y - h) + 'z" fill="#6f8f9a" stroke="#3a2a1a" stroke-width=".8"/>';
-    else { for (var i = 0; i < 3; i++) s += '<rect x="' + (x + i * w / 2.5) + '" y="' + (y - h - 2.4) + '" width="' + (w / 4) + '" height="2.6" fill="#d8ceb8" stroke="#3a2a1a" stroke-width=".6"/>'; }
-    s += '<rect x="' + (x + w * 0.35) + '" y="' + (y - h * 0.75) + '" width="' + (w * 0.22) + '" height="' + (h * 0.18) + '" fill="#4a3a28"/>';
+  function house(x, y, w, d, h, wall, roof) {
+    var t = h * 0.75 + w * 0.12, f1 = [x - w / 2, y - w / 4 - h - t], f2 = [x - w / 2 + d, y - w / 4 - d / 2 - h - t], F = [x, y - h], L = [x - w, y - w / 2 - h], R = [x + d, y - d / 2 - h], B = [x - w + d, y - (w + d) / 2 - h];
+    return box(x, y, w, d, h, wall) + poly([L, B, f2, f1], shade(roof, -0.1)) + poly([F, L, f1], shade(wall, 0.06)) + poly([F, R, f2, f1], roof) +
+      '<path d="M' + n1(x - w * 0.42) + ' ' + n1(y - w * 0.21) + 'v' + n1(-h * 0.55) + 'l' + n1(-w * 0.2) + ' ' + n1(-w * 0.1) + 'v' + n1(h * 0.55) + 'z" fill="#4d3822"/>';
+  }
+  function cone(x, y, r, h, col) { return '<path d="M' + n1(x - r) + ' ' + n1(y) + 'Q' + n1(x) + ' ' + n1(y + r * 0.7) + ' ' + n1(x + r) + ' ' + n1(y) + 'L' + n1(x) + ' ' + n1(y - h) + 'z" fill="' + col + '" stroke="rgba(45,32,20,.55)" stroke-width=".45"/><path d="M' + n1(x + r * 0.25) + ' ' + n1(y + r * 0.3) + 'L' + n1(x + r) + ' ' + n1(y) + 'L' + n1(x) + ' ' + n1(y - h) + 'z" fill="rgba(0,0,0,.2)"/>'; }
+  function cyl(x, y, r, h, col) { return '<path d="M' + n1(x - r) + ' ' + n1(y - h) + 'V' + n1(y) + 'Q' + n1(x) + ' ' + n1(y + r * 0.8) + ' ' + n1(x + r) + ' ' + n1(y) + 'V' + n1(y - h) + 'z" fill="' + col + '" stroke="rgba(45,32,20,.55)" stroke-width=".45"/><path d="M' + n1(x + r * 0.2) + ' ' + n1(y - h) + 'V' + n1(y + r * 0.38) + 'Q' + n1(x + r * 0.7) + ' ' + n1(y + r * 0.3) + ' ' + n1(x + r) + ' ' + n1(y) + 'V' + n1(y - h) + 'z" fill="rgba(0,0,0,.2)"/><ellipse cx="' + n1(x) + '" cy="' + n1(y - h) + '" rx="' + n1(r) + '" ry="' + n1(r * 0.4) + '" fill="' + shade(col, 0.15) + '" stroke="rgba(45,32,20,.55)" stroke-width=".4"/>'; }
+  function dome(x, y, r, col) { return '<path d="M' + n1(x - r) + ' ' + n1(y) + 'C' + n1(x - r) + ' ' + n1(y - r * 1.25) + ' ' + n1(x + r) + ' ' + n1(y - r * 1.25) + ' ' + n1(x + r) + ' ' + n1(y) + 'Q' + n1(x) + ' ' + n1(y + r * 0.7) + ' ' + n1(x - r) + ' ' + n1(y) + 'z" fill="' + col + '" stroke="rgba(45,32,20,.55)" stroke-width=".45"/><ellipse cx="' + n1(x - r * 0.35) + '" cy="' + n1(y - r * 0.45) + '" rx="' + n1(r * 0.28) + '" ry="' + n1(r * 0.36) + '" fill="rgba(255,255,255,.4)"/><path d="M' + n1(x) + ' ' + n1(y - r * 0.9) + 'v' + n1(-r * 0.55) + '" stroke="#d9b04f" stroke-width=".9"/>'; }
+  /* kuleli sur: a..b elips yayı */
+  function wallRing(cx, cy, rx, ry, front, col) {
+    var s = '', n = 8, P = []; for (var i = 0; i <= n; i++) { var a = Math.PI * i / n * (front ? 1 : -1); P.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); }
+    for (i = 0; i < n; i++) { var p = P[i], q = P[i + 1], c = shade(col, (p[0] + q[0]) / 2 > cx ? -0.2 : 0.02); s += poly([p, q, [q[0], q[1] - 6], [p[0], p[1] - 6]], c); for (var j = 0; j < 3; j++) { var t = (j + 0.25) / 3; s += '<rect x="' + n1(p[0] + (q[0] - p[0]) * t - 1) + '" y="' + n1(p[1] + (q[1] - p[1]) * t - 7.6) + '" width="2" height="2" fill="' + shade(c, 0.08) + '"/>'; } }
+    (front ? [1, 3, 5, 7] : [2, 4, 6]).forEach(function (i) { s += cyl(P[i][0], P[i][1], 2.7, 9.5, col); });
+    if (front) s += '<path d="M' + (cx - 3) + ' ' + n1(cy + ry) + 'v-4q3-3 6 0v4z" fill="#3a2a1c"/>';
     return s;
   }
-  var ROOFS = ['#b5523a', '#c0613f', '#a8432f', '#9c5a3a', '#b86a45'];
-  function cityIcon(lv) {
-    var t = Math.min(6, lv), s = '<ellipse cx="32" cy="42" rx="' + (14 + t * 3) + '" ry="' + (4 + t * 0.7) + '" fill="rgba(60,45,25,.28)"/>';
-    // [x, y, w, h] arkadan öne; seviye arttıkça ev, kule, sur
-    var H = [[30, 30, 9, 8], [20, 33, 10, 8], [38, 35, 10, 9], [12, 38, 9, 7], [26, 40, 11, 9], [44, 40, 9, 7], [6, 43, 8, 6], [35, 44, 10, 8], [50, 44, 8, 6]];
-    var n = [3, 5, 6, 7, 8, 9][t - 1];
-    var parts = [];
-    for (var i = 0; i < n; i++) parts.push({ y: H[i][1], s: house(H[i][0], H[i][1], H[i][2], H[i][3], ROOFS[i % ROOFS.length]) });
-    if (t >= 4) parts.push({ y: 31, s: tower(22, 31, 6, 18, t >= 6 ? 'dome' : 'roof') });
-    if (t >= 5) parts.push({ y: 29, s: tower(41, 29, 5, 14, 'roof') });
-    parts.sort(function (a, b) { return a.y - b.y; });
-    s += parts.map(function (p) { return p.s; }).join('');
-    if (t >= 3) {
-      // önde alçak sur
-      s += '<path d="M3 46Q32 52 61 46V43Q32 49 3 43z" fill="#c4b89c" stroke="#3a2a1a" stroke-width=".8"/>';
-      for (var x = 6; x < 60; x += 6) s += '<rect x="' + x + '" y="' + (42.5 + Math.abs(32 - x) * -0.0 + (Math.pow((x - 32) / 29, 2) * -3 + 3)) + '" width="3" height="2.2" fill="#c4b89c" stroke="#3a2a1a" stroke-width=".5"/>';
+  var CITY_W = { kilise: ['#eadfc6', '#e0d0b0', '#f0e7d3'], cami: ['#efe4c8', '#e6d3a8', '#f4ecd8'], tapinak: ['#eee3cf', '#dcc9a5', '#e9dcc0'] }, CITY_R = { kilise: ['#b4573a', '#a34a33', '#c06a45', '#8d5a43'], cami: ['#b8623f', '#c67a4c', '#a9553a', '#d0a070'], tapinak: ['#4f6a6b', '#5c6f62', '#8b4436', '#465d66'] };
+  function pagoda(x, y) { var s = ''; for (var i = 0; i < 3; i++) { var w = 7 - i * 1.6, yy = y - i * 8; s += box(x, yy, w, w, 5, '#b8452f') + poly([[x, yy - 3.4], [x - w - 3, yy - w / 2 - 6], [x, yy - w / 2 - 9], [x + w + 3, yy - w / 2 - 6]], '#3f5558'); } return s + '<path d="M' + x + ' ' + n1(y - 29) + 'v-6" stroke="#d9b04f" stroke-width="1.2"/>'; }
+  function mosque(x, y, big) { return cyl(x - 11, y - 5, 1.4, big ? 27 : 21, '#f3ead6') + cone(x - 11, y - (big ? 32 : 26), 1.8, 6, '#5d7f8c') + box(x, y, 8, 8, 7, '#efe4c8') + win(x, y, 8, 8, 7, 1, 2, '#6b5236') + dome(x, y - 11, 6.4, '#7b9ba5') + (big ? cyl(x + 11, y - 5, 1.4, 27, '#f3ead6') + cone(x + 11, y - 32, 1.8, 6, '#5d7f8c') : ''); }
+  function church(x, y, big) { return house(x + 3, y, 6, 12, 8, '#e9dfca', '#8d4a38') + box(x - 3, y - 1, 5, 5, big ? 21 : 15, '#efe6d2') + win(x - 3, y - 1, 5, 5, big ? 21 : 15, 3, 1, '#5a4631') + cone(x - 3, y - (big ? 24 : 18), 4.6, big ? 14 : 10, '#56707a') + '<path d="M' + (x - 3) + ' ' + n1(y - (big ? 38 : 28)) + 'v-4.4m-1.6 1.4h3.2" stroke="#e8c977" stroke-width=".9"/>'; }
+  function cityIcon(lv, cul, era) {
+    cul = cul || 'kilise'; era = era || 0;
+    var t = Math.min(6, lv), R = 17 + t * 3.6, cx = 48, cy = 47, parts = [], s = '<ellipse cx="50" cy="51" rx="' + n1(R + 5) + '" ry="' + n1(R * 0.46 + 3) + '" fill="rgba(35,28,14,.3)"/><ellipse cx="48" cy="48" rx="' + n1(R + 1) + '" ry="' + n1(R * 0.46) + '" fill="#b8a47c" opacity=".75"/>';
+    var n = [6, 9, 12, 15, 18, 21][t - 1], W1 = CITY_W[cul], R1 = CITY_R[cul], h = function (a, b) { var v = Math.sin(a * 91.7 + b * 37.3 + t) * 4375.5; return v - Math.floor(v); };
+    for (var i = 0; i < n; i++) {
+      var a = i * 2.39996, d = Math.sqrt((i + 0.8) / n) * R * 0.86, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.46 + 3, w = 4 + h(i, 1) * 2, dd = 5 + h(i, 2) * 3.4;
+      if (Math.hypot(x - cx, (y - cy) * 2) < 9) continue; // ortada anıt yapı
+      if (era === 2 && t > 1 && h(i, 7) < 0.3 + t * 0.06) { var hh = 9 + h(i, 4) * (5 + t * 3); parts.push([y, box(x, y, 4, 4.6, hh, ['#c9d0d4', '#b7bfc6', '#d8d3c8'][i % 3]) + win(x, y, 4, 4.6, hh, Math.round(hh / 3.6), 2, '#4f6b80')]); }
+      else if (era === 1 && t > 2 && i % 9 === 4) parts.push([y, box(x, y, 6, 9, 6, '#a8674c') + cyl(x + 5, y - 7, 1.2, 13, '#8c4f3a') + '<ellipse cx="' + n1(x + 7) + '" cy="' + n1(y - 23) + '" rx="3.4" ry="2" fill="rgba(90,90,90,.45)"/>']);
+      else parts.push([y, house(x, y, w, dd, 3.6 + h(i, 3) * 2.2 + era, W1[i % 3], R1[Math.floor(h(i, 5) * 4)])]);
     }
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 52" width="128" height="104">' + s + '</svg>';
+    parts.push([cy + 5, t < 2 ? house(cx, cy + 4, 6, 8, 7, W1[0], R1[0]) : cul === 'cami' ? mosque(cx, cy + 5, t > 3) : cul === 'tapinak' ? pagoda(cx, cy + 5) : church(cx, cy + 5, t > 3)]);
+    parts.sort(function (a, b) { return a[0] - b[0]; });
+    var wall = t >= 3 && era < 2; if (wall) s += wallRing(cx, cy + 1, R + 2, R * 0.46 + 2, false, '#cdbf9f');
+    s += parts.map(function (p) { return p[1]; }).join('');
+    if (wall) s += wallRing(cx, cy + 1, R + 2, R * 0.46 + 2, true, '#cdbf9f');
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" width="288" height="216">' + s + '</svg>';
   }
-  function castleIcon(lv) {
-    var s = '<ellipse cx="32" cy="44" rx="27" ry="5" fill="rgba(60,45,25,.28)"/>';
-    // arka sur
-    s += '<path d="M12 36L32 28L52 36V30L32 22L12 30z" fill="#b3a68c" stroke="#3a2a1a" stroke-width=".8"/>';
-    if (lv >= 3) s += tower(26, 28, 12, 20, 'crenel');
-    else s += tower(28, 30, 8, 12, 'crenel');
-    // ön sur
-    s += '<path d="M8 44L32 50L56 44V34L32 40L8 34z" fill="#d3c9b1" stroke="#3a2a1a" stroke-width=".9"/><path d="M32 40L56 34V44L32 50z" fill="#b3a68c"/>';
-    for (var i = 0; i < 4; i++) { s += '<rect x="' + (10 + i * 5.5) + '" y="' + (33 + i * 1.4) + '" width="3" height="2.6" fill="#d3c9b1" stroke="#3a2a1a" stroke-width=".5"/>'; s += '<rect x="' + (34 + i * 5.5) + '" y="' + (38.6 - i * 1.4) + '" width="3" height="2.6" fill="#b3a68c" stroke="#3a2a1a" stroke-width=".5"/>'; }
-    s += '<path d="M28 49V43Q32 39 36 43V49z" fill="#3a2a1c"/>';
-    if (lv >= 2) s += tower(3, 45, 8, 16, lv >= 4 ? 'roof' : 'crenel') + tower(53, 45, 8, 16, lv >= 4 ? 'roof' : 'crenel');
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 52" width="128" height="104">' + s + '</svg>';
+  function castleIcon(lv, cul, era) {
+    var S = era === 2 ? '#a9aa9f' : '#c9bda1', s = '<ellipse cx="50" cy="52" rx="' + (24 + lv * 3) + '" ry="' + (12 + lv) + '" fill="rgba(35,28,14,.32)"/>', R = 18 + lv * 2.6;
+    // kayalık tepe
+    s += poly([[48 - R - 3, 48], [48 - R * 0.6, 58], [48, 61], [48 + R * 0.7, 58], [48 + R + 3, 48], [48 + R * 0.5, 40], [48 - R * 0.5, 40]], '#97876a') + poly([[48, 61], [48 + R * 0.7, 58], [48 + R + 3, 48], [48 + 4, 50]], 'rgba(40,30,18,.28)', 0);
+    if (era === 2) { // sığınak ve radar
+      s += box(48, 56, 15, 17, 7, S) + poly([[33, 41.5], [48, 49], [65, 40.5], [50, 34]], shade(S, 0.1)) + '<path d="M40 50l-6-3v-2l6 3zM54 51l8-4v-2l-8 4z" fill="#22262a"/>' + cyl(48, 41, 1.2, 10 + lv, '#6d7476') + '<ellipse cx="48" cy="' + (30 - lv) + '" rx="7" ry="4" transform="rotate(-25 48 ' + (30 - lv) + ')" fill="#d5d9da" stroke="#4a5053" stroke-width=".7"/>' + (lv > 2 ? box(30, 58, 7, 7, 5, S) + box(68, 57, 7, 7, 5, S) : '');
+    } else {
+      s += wallRing(48, 49, R, R * 0.42, false, S);
+      s += cyl(48, 50, 6 + lv * 0.6, 17 + lv * 2.6, shade(S, 0.05)) + '<path d="M44 ' + (42 - lv) + 'v-4M46 ' + (36 - lv) + 'v-3" stroke="#3a2a1c" stroke-width="1.3"/>' + (cul === 'tapinak' ? poly([[48, 32 - lv * 2.6], [36 - lv, 29 - lv * 2.6], [48, 22 - lv * 2.6], [60 + lv, 29 - lv * 2.6]], '#3f5558') : cone(48, 33 - lv * 2.6, 7.4 + lv * 0.6, 11, cul === 'cami' ? '#5d7f8c' : '#97432f'));
+      s += wallRing(48, 49, R, R * 0.42, true, S);
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 72" width="288" height="216">' + s + '</svg>';
   }
   function flagImg(fid) {
     if (!FIMG[fid]) { var im = new Image(); im.onload = function () { if (typeof dirty !== 'undefined') dirty = true; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(flag(fid).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40" ')); FIMG[fid] = im; }
     return FIMG[fid];
   }
-  function bImg(kind, lv) {
-    var k = kind + lv;
-    if (!BIMG[k]) { var im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(kind === 'city' ? cityIcon(lv) : castleIcon(lv)); BIMG[k] = im; }
-    return BIMG[k];
+  function svgImg(svg, w, h) { var im = new Image(); im.onload = function () { if (ART && ART.onload) ART.onload(); }; if (svg.indexOf('xmlns') < 0) svg = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" '); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return im; }
+  function bImg(kind, lv, cul, era) {
+    var k = kind + lv + cul + era;
+    return BIMG[k] || (BIMG[k] = svgImg(kind === 'city' ? cityIcon(lv, cul, era) : castleIcon(lv, cul, era)));
+  }
+  /* harita rozeti: madalyon içinde simge */
+  var BADGE = {
+    t: ['#7a4b1e', '<path d="M7 13c0-2 2-3 3-4h4c1 1 3 2 3 4v5q-5 2-10 0z" fill="#d8a860"/><path d="M9.5 8.5h5l1-3-2 1-1.500-1.200-1.500 1.200-2-1z" fill="#c08c44"/><circle cx="12" cy="14" r="2.200" fill="#f4d774"/>'],
+    a: ['#7d5a0c', '<path d="M4 17l2-5h5l2 5zM11 17l2-5h5l2 5zM7.500 11.500l2-5h5l2 5z" fill="#ffd95e" stroke="#8a6410" stroke-width=".9"/>'],
+    d: ['#37424c', '<path d="M5 18L15 8M8 6q6-2 11 5" fill="none" stroke="#d5dde3" stroke-width="2.600" stroke-linecap="round"/>'],
+    smith: ['#3d3a38', '<path d="M5 11h9l5-2v3l-4 2v2l2 3H7l2-3v-2q-3 0-4-3z" fill="#cfd6db"/>'],
+    port: ['#1f5275', '<path d="M12 7v11M8 10h8M6 13q1 5 6 5 5 0 6-5" fill="none" stroke="#e6f3fb" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="6" r="1.800" fill="none" stroke="#e6f3fb" stroke-width="1.600"/>'],
+    fire: ['#6b1d12', '<path d="M12 4c1 4 5 5 5 9.500a5 5 0 0 1-10 0c0-2.500 1.600-4 2.500-5 0 1.700.8 2.500 1.600 2.500 0-2.500-.8-5 .9-7z" fill="#ff9a4a"/>']
+  };
+  function badgeImg(k) {
+    if (BIMG['b' + k]) return BIMG['b' + k];
+    var b = BADGE[k]; return (BIMG['b' + k] = svgImg('<svg viewBox="0 0 24 24"><defs><radialGradient id="g" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="' + shade(b[0], 0.35) + '"/><stop offset="1" stop-color="' + shade(b[0], -0.2) + '"/></radialGradient></defs><circle cx="12" cy="12" r="11.200" fill="#241a10"/><circle cx="12" cy="12" r="10.200" fill="#d9b765"/><circle cx="12" cy="12" r="8.900" fill="url(#g)"/>' + b[1] + '</svg>', 72, 72));
+  }
+  /* düz çizime hacim: sol üstten ışık, sağ alttan gölge (bir kez hesaplanır) */
+  function lit(im) {
+    if (!im.complete || !im.naturalWidth) return im; if (im._lit) return im._lit;
+    var c = document.createElement('canvas'), w = c.width = 192, h = c.height = Math.round(192 * im.naturalHeight / im.naturalWidth), x = c.getContext('2d');
+    x.drawImage(im, 0, 0, w, h); x.globalCompositeOperation = 'source-atop';
+    var g = x.createLinearGradient(w * 0.2, h * 0.1, w * 0.8, h * 0.95); g.addColorStop(0, 'rgba(255,246,215,.34)'); g.addColorStop(0.42, 'rgba(255,240,200,.04)'); g.addColorStop(0.6, 'rgba(20,14,30,.06)'); g.addColorStop(1, 'rgba(18,12,30,.42)');
+    x.fillStyle = g; x.fillRect(0, 0, w, h); return (im._lit = c);
   }
   var UI = {
     coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#d9b04f" stroke="#7a5a12" stroke-width="1.5"/><path d="M9 9.5h6M9 14.5h6M12 7v10" stroke="#7a5a12" stroke-width="1.6" stroke-linecap="round"/></svg>',
@@ -823,5 +868,5 @@ var ART = (function () {
     castle: '<svg viewBox="0 0 24 24"><path d="M3 21V9h3v3h3V9h2v3h2V9h2v3h3V9h3v12z" fill="currentColor"/></svg>',
     city: '<svg viewBox="0 0 24 24"><path d="M3 21V11h5V6h6v5h7v10z" fill="currentColor"/></svg>'
   };
-  return { setMapStyle: setMapStyle, fig: figImg, figInline: figInline, flag: flag, portrait: portrait, portraitImg: portraitImg, specInfo: specInfo, scene: scene, bImg: bImg, flagImg: flagImg, nation: nation, faith: faith, UI: UI, shade: shade };
+  return { setMapStyle: setMapStyle, fig: figImg, figInline: figInline, flag: flag, portrait: portrait, portraitImg: portraitImg, specInfo: specInfo, scene: scene, bImg: bImg, badgeImg: badgeImg, lit: lit, flagImg: flagImg, nation: nation, faith: faith, UI: UI, shade: shade };
 })();

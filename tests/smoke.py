@@ -15,6 +15,7 @@ async def main():
         await pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
         await pg.add_init_script('window.__sancakNoOffers = true')
         await pg.goto('file://' + os.path.join(ROOT, 'web', 'index.html')); await pg.wait_for_timeout(500)
+        await pg.evaluate('()=>{__sancak.save().tut=true}')  # eğitimin kendi testi var: tutorial.py
         async def shot(n):
             if SHOTS: await pg.screenshot(path=os.path.join(SHOTS, n + '.png'))
         await shot('01-home')

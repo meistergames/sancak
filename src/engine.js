@@ -1388,6 +1388,8 @@ function aiUnit(G, u, DM, DMn, R) {
     return null;
   }
   var res = reach(G, u);
+  // eğitim seferi: ilk turlarda oyuncunun şehirlerine girilmez
+  if (G.soft && G.turn < G.grace) Object.keys(res).forEach(function (k) { var c = G.cells[k]; if (c.f === G.player && c.t >= 3 && +k !== u.c) delete res[k]; });
   // önce boş düşman şehri / kalesi: içeri gir
   var grab = takeEmpty(G, u, res);
   if (grab !== null) {

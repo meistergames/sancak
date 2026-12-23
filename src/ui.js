@@ -88,47 +88,6 @@ function hexPath(c, x, y, r) {
   for (var k = 0; k < 6; k++) { var a = Math.PI / 180 * (60 * k - 30); var px = x + r * Math.cos(a), py = y + r * Math.sin(a); k ? c.lineTo(px, py) : c.moveTo(px, py); }
   c.closePath();
 }
-var MIX = {};
-function miniMix(col) {
-  // ülke rengini toprak rengiyle karıştır (üst üste binen altıgenler iz bırakmasın)
-  if (MIX[col]) return MIX[col];
-  var n = parseInt(col.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, k = 0.6;
-  return (MIX[col] = 'rgb(' + Math.round(r * k + 211 * (1 - k)) + ',' + Math.round(g * k + 198 * (1 - k)) + ',' + Math.round(b * k + 160 * (1 - k)) + ')');
-}
-function drawMini(cv, mi, owners) {
-  var M = MAPS[mi], dpr = Math.min(2, window.devicePixelRatio || 1);
-  var W = cv.clientWidth || 84, Ht = cv.clientHeight || 64;
-  cv.width = W * dpr; cv.height = Ht * dpr;
-  var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  var xs = M.cells.map(function (h) { return hexXY(h[0], h[1]); });
-  var minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
-  xs.forEach(function (p) { minx = Math.min(minx, p.x); maxx = Math.max(maxx, p.x); miny = Math.min(miny, p.y); maxy = Math.max(maxy, p.y); });
-  minx--; maxx++; miny--; maxy++;
-  var s = Math.min(W / (maxx - minx), Ht / (maxy - miny)), ox = (W - (maxx - minx) * s) / 2 - minx * s, oy = (Ht - (maxy - miny) * s) / 2 - miny * s;
-  // yeni harita çizimiyle aynı dil: yumuşak kıyı, toprak zemin, soluk ülke rengi, kesikli sınır
-  var cells = M.cells.map(function (h, i) { return { i: i, q: h[0], r: h[1], x: xs[i].x, y: xs[i].y, t: h[2], f: owners ? owners[i] : h[3] }; });
-  var GG = { cells: cells }, T = { x0: 0, y0: 0, k: 1 };
-  var coast = terChains(terEdges(GG, function (a, n) { return a.t && (!n || !n.t); })).map(function (ch) { return terSmooth(ch, 0.35); });
-  var bord = terChains(terEdges(GG, function (a, n) { return a.t && n && n.t && n.f !== a.f && n.i > a.i; })).map(function (ch) { return terSmooth(ch, 0.15); });
-  c.fillStyle = '#2d5378'; c.fillRect(0, 0, W, Ht);
-  c.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy); c.lineJoin = 'round';
-  terPath(c, coast, T); c.strokeStyle = '#4b7ea6'; c.lineWidth = 0.7; c.stroke();
-  c.save(); terPath(c, coast, T); c.clip();
-  c.fillStyle = '#d3c6a0'; c.fillRect(minx, miny, maxx - minx, maxy - miny);
-  cells.forEach(function (h) {
-    if (!h.t || h.f === 'n' || !FACTIONS[h.f]) return;
-    hexPath(c, h.x, h.y, 1.06); c.fillStyle = miniMix(FACTIONS[h.f].col); c.fill();
-  });
-  c.restore();
-  terPath(c, bord, T); c.strokeStyle = 'rgba(40,28,18,.55)'; c.lineWidth = 0.12; c.stroke();
-  terPath(c, coast, T); c.strokeStyle = 'rgba(30,50,70,.8)'; c.lineWidth = Math.max(0.06, 0.9 / s); c.stroke();
-  cells.forEach(function (h) {
-    if (h.t !== 3) return;
-    c.beginPath(); c.arc(h.x, h.y, 0.32, 0, 7); c.fillStyle = '#3a2a1a'; c.fill();
-    c.beginPath(); c.arc(h.x, h.y, 0.2, 0, 7); c.fillStyle = '#f3ecdc'; c.fill();
-  });
-}
-
 /* ---------------- ANA SAYFA ---------------- */
 (function () { var bg = document.getElementById('bgScene'); if (bg) bg.innerHTML = ART.scene(); })();
 var heroAnim = null;
@@ -382,8 +341,8 @@ function renderGenerals() {
 function renderHelp() {
   // kısa, açılır kartlar: isteyen okur, oyun ekranında yazı yok
   var sec = function (ic, title, body, open) { return '<details class="gd"' + (open ? ' open' : '') + '><summary><span class="gi">' + ic + '</span>' + title + '</summary><div class="gb">' + body + '</div></details>'; };
-  $('#scr-help .wrap').innerHTML = '<div class="topbar"><h2>Rehber</h2></div>' +
-    sec(I.flag, 'Tur nasıl oynanır', '<ol><li>Birliğine dokun: gidebileceği yerler açılır, saldırabileceği düşmanlar kırmızı halkalı.</li><li>Boş yere dokun: yürür. Düşmana dokun: tahmin çıkar, <b>Saldır</b>.</li><li>Şehrine dokun: asker al, geliştir. Boş arazine dokun: kule kur.</li><li>Geri al düğmesi açıksa son hamleni geri alabilirsin. Saldırı ve anlaşmalar geri alınmaz.</li><li>Bitince <b>Devam et</b>. Botların turundan sonra kısa bir özet gelir.</li></ol>', true) +
+  $('#scr-help .wrap').innerHTML = '<div class="topbar"><h2>Rehber</h2></div><button class="btn" id="learn">Oynayarak öğren</button>' +
+    sec(I.flag, 'Tur nasıl oynanır', '<ol><li>Birliğine dokun: gidebileceği yerler açılır, saldırabileceği düşmanlar kırmızı halkalı.</li><li>Askerin bulunduğu şehre ikinci kez dokun: şehir açılır.</li><li>Boş yere dokun: yürür. Düşmana dokun: tahmin çıkar, <b>Saldır</b>.</li><li>Şehrine dokun: asker al, geliştir. Boş arazine dokun: kule kur.</li><li>Geri al düğmesi açıksa son hamleni geri alabilirsin. Saldırı ve anlaşmalar geri alınmaz.</li><li>Bitince <b>Devam et</b>. Botların turundan sonra kısa bir özet gelir.</li></ol>', true) +
     sec(I.coin, 'Kaynaklar ve ticaret', '<ul><li>Bazı şehirler değerlidir: <b>⚖ ticaret merkezi</b> (limanı varsa daha çok altın), <b>◆ altın madeni</b> ve <b>⛏ demir madeni</b>. Kimin elindeyse ona ek gelir verir.</li><li><b>Altın</b> şehirlerden, <b>gıda</b> tarla ve şehirlerden, <b>demir</b> demirciden gelir. Her birlik turda 1 gıda yer; gıda biterse herkes can kaybeder.</li><li><b>Ordu sınırı:</b> 2 + şehir başına 2 + kale başına 1 (kuleler sayılmaz).</li><li><b>Ticaret</b> başkentte, turda en fazla ' + TRADE_MAX + ' takas. İlk ' + TRADE_FAIR + ' takas adil, sonrakilerde tüccar her seferinde %25 daha pahalı (kırmızı çerçeve).</li></ul>') +
     sec(I.sword, 'Savaş', '<ul><li>Üçgen: yaya atlıyı, atlı menzilliyi, menzilli yayayı yener (×1,5).</li><li>Menzilliler uzaktan vurur, uzaktan vurulan karşılık veremez.</li><li>Dağ, şehir ve kale savunma verir. Yaralı birlik daha zayıf vurur.</li><li>Atlı düşmanı yok ederse zincirleme saldırmaya ve ilerlemeye devam eder.</li><li>Kendi birliklerinin içinden geçebilirsin, dolu hücrede duramazsın.</li></ul>') +
     sec(I.mUp, 'Moral', '<ul><li><b>Sarı ok:</b> yanında 2 dost birlik ya da son turda düşman yok etmek (+%10).</li><li><b>Mavi ok:</b> kıskaç (−%20), ağır kıskaç (−%30), çevrili (−%45). 4 düşmanla sarılınca iki mavi ok.</li><li>Yakın ve Modern Çağ’da şehir ya da kaleden uzaklaşan birlik <b>ikmalsiz</b> kalır: −%15 ve iyileşmez.</li></ul>') +
@@ -394,17 +353,18 @@ function renderHelp() {
     sec(I.jet, 'Modern Çağ: hava saldırısı', '<p>Her tur bir kez, şehirlerinin ' + AIR_RANGE + ' hücre çevresindeki bir düşmana dokun ve uçak düğmesine bas. Karşılık gelmez; sığınaktakine yarı hasar.</p>') +
     sec(I.spy, 'Casus, suikast ve isyan', '<ul><li><b>İsyan:</b> içinde birlik olmayan şehir ayaklanabilir. Sonradan alınmış şehirde ihtimal yüksek, baştan beri senin olanda çok düşük. Ayaklanan şehir eski sahibine döner. Son şehir ayaklanmaz. ' + I.fire + ' işareti ihtimali gösterir.</li><li><b>Casus</b> (turda bir, ' + SPY_COST + ' altın): düşman şehrine dokun, görevi seç: <b>gelir çal</b> (şehrin 4 turluk geliri, en az 45 altın) ya da <b>kışkırt</b>. Başarılı casus 3 tur orada kalır; o şehre saldırınca +%15.</li><li><b>Suikastçı</b> (turda bir, ' + ASSN_COST + ' altın): yalnız düşman generaline. Sınırdaki ve yalnız generale kolay, ülkenin ortasındaki ve korunan generale zor. Başarılıysa general dinlenmeye çekilir. Düşman şehrinde <b>sabotaj</b> da yapar: şehir seviyesini, demirciyi ya da limanı bir düşürür. Başkentte ve ülkenin içlerinde zordur.</li><li><b>Cami, kilise ya da tapınak</b> (ülkene göre) ve <b>konak</b>: şehirde halkı memnun eder, her biri isyan ihtimalini yarıya indirir ve ek altın getirir (+' + CIVIC.temple.gold + ' ve +' + CIVIC.hall.gold + '). Yeni aldığın şehirde önce bunları kur.</li><li>Yakalanırsan o ülke birkaç tur seninle konuşmaz. Karargâh’ta casus, suikastçı ve diplomatları geliştirebilirsin.</li></ul>') +
     sec(I.medal, 'Kazanmak ve madalyalar', '<ul><li>Şehirlerin %60’ını al ya da bütün rakipleri yık. Bir devletin son şehrini alan, kalan bütün topraklarını (kale, tarla, arazi) da alır. Zaferden sonra istersen fethe devam edip istediğin an bitirebilirsin.</li><li>Madalyalar Karargâh’ta kalıcı geliştirmeye ve general eğitimine harcanır. Zor seviye ×1,5, bonus sefer ×1,5.</li><li>Bonus sefer, çağın bütün seferleri kazanılınca açılır. 3 kayıt yerin var.</li></ul>');
+  $('#learn').onclick = function () { save.tut = false; persist(); startGame(0, 0, 'sari'); };
 }
 function renderSettings() {
   $('#scr-set .wrap').innerHTML = '<div class="topbar"><h2>Ayarlar</h2></div>' +
     '<div class="card"><div class="setrow"><div><h3>Ses efektleri</h3><p class="muted">Yürüyüş, nal, kılıç, ok, top, boru</p></div><button class="switch' + (save.sound ? ' on' : '') + '" id="swSound" aria-label="Ses efektleri"></button></div>' +
     '<div class="setrow"><div><h3>Müzik</h3><p class="muted">Sakin ud ve ney, parçalar arasında sessizlik</p></div><button class="switch' + (save.music ? ' on' : '') + '" id="swMusic" aria-label="Müzik"></button></div></div>' +
-    '<div class="card"><div class="setrow"><div><h3>Eğitim ipuçları</h3><p class="muted">İlk seferdeki ipuçlarını yeniden göster</p></div><button class="btn small ghost" id="tutAgain">Sıfırla</button></div></div>' +
+    '<div class="card"><div class="setrow"><div><h3>Oynayarak öğren</h3><p class="muted">Birkaç turluk kısa başlangıç</p></div><button class="btn small ghost" id="tutAgain">Başla</button></div></div>' +
     '<div class="card"><h3>İlerlemeyi sil</h3><p class="muted">Yıldızlar, madalyalar, general rütbeleri ve yarım kalan sefer silinir.</p><div class="row" id="resetRow"><button class="btn small ghost" id="resetBtn">İlerlemeyi sil</button></div></div>' +
     '<p class="muted" style="text-align:center">Sancak · sürüm 0.8 · Harita verisi: Natural Earth (kamu malı)</p>';
   $('#swSound').onclick = function () { save.sound = !save.sound; AUDIO.setSfx(save.sound); persist(); renderSettings(); SFX.tap(); };
   $('#swMusic').onclick = function () { save.music = !save.music; AUDIO.setMusic(save.music); persist(); renderSettings(); };
-  $('#tutAgain').onclick = function () { save.tut = false; persist(); toast('İpuçları bir sonraki seferde görünecek.'); };
+  $('#tutAgain').onclick = function () { save.tut = false; persist(); startGame(0, 0, 'sari'); };
   $('#resetBtn').onclick = function () {
     $('#resetRow').innerHTML = '<span class="muted" style="align-self:center">Emin misin?</span><button class="btn small ghost" id="rNo">Hayır</button><button class="btn small" id="rYes">Evet, sil</button>';
     $('#rNo').onclick = renderSettings;
@@ -445,6 +405,7 @@ function resumeGame(G, slot) { setEra(G.era); patchSave(G); enterBattle(G, slot)
 function enterBattle(G, slot) {
   ART.setMapStyle(MAPS[G.mapIdx]);
   B = { G: G, slot: slot || 0, undo: [], sel: 0, view: null, reach: null, targets: [], preview: null, anim: [], phase: 'player', fast: 1, skip: false, tut: (!save.tut && G.level === 0 && G.turn === 1) ? 1 : 0 };
+  if (B.tut) { G.soft = 1; G.grace = Math.max(G.grace || 0, 8); }
   $('#tabbar').hidden = true;
   ['home', 'era', 'hq', 'gen', 'help', 'set'].forEach(function (s) { $('#scr-' + s).hidden = true; });
   $('#scr-battle').hidden = false;
@@ -516,7 +477,7 @@ function buildHud() {
     '<div id="hBanner" class="banner" hidden></div><div id="turnSum" class="tsum" hidden></div><div id="hTip" class="tip" hidden></div>';
   $('#hPause').onclick = pauseMenu;
   if (B.G.noDip) $('#hDip').hidden = true;
-  $('#hDip').onclick = function () { if (B.phase === 'player') { SFX.tap(); dipMenu(); } };
+  $('#hDip').onclick = function () { if (B.phase === 'player') { SFX.tap(); B.didDip = true; dipMenu(); } };
   $('#hRes').onclick = resInfo;
   $('#hFit').onclick = function () { SFX.tap(); if (B.cam.s > B.fit * 1.1) { B.cam.s = B.fit; B.cam.x = (B.bounds.minx + B.bounds.maxx) / 2; B.cam.y = (B.bounds.miny + B.bounds.maxy) / 2; } else focusHome(B); clampCam(B); dirty = true; };
   $('#aiFast').onclick = function () { B.fast = B.fast === 1 ? 3 : 1; this.classList.toggle('on', B.fast > 1); };
@@ -570,19 +531,64 @@ function resInfo() {
 }
 var bannerT = 0;
 function banner(t, ms) { var el = $('#hBanner'); el.textContent = t; el.hidden = false; clearTimeout(bannerT); bannerT = setTimeout(function () { el.hidden = true; }, ms || 1400); }
-var TIPS = [
-  'Hoş geldin komutan! Parlak halkalı birlikler senin. Birine dokun.',
-  'Açık hücrelere yürür, <b>kırmızı halkalı</b> düşmana saldırırsın.',
-  'Kartta <b>general</b> simgesine dokunup generalini ata: birlik güçlenir.',
-  '<b>Şehrine dokun</b>: asker al, şehri geliştir. Üstteki şeride dokunursan kaynak ayrıntıları açılır.',
-  'Hamlelerin bitince sağ alttaki <b>Devam et</b>. Sol alttaki ok son hamleyi geri alır.'
+
+/* ---------- oynayarak öğren: gerçek seferin ilk turlarında tek cümlelik adımlar ----------
+   Her adım: txt, at() haritada gösterilecek hücre (ya da dom() düğme), ok() yapıldı mı, skip() bu durumda gereksiz mi */
+function myUnits() { return B.G.units.filter(function (u) { return u.f === B.G.player && !UT[u.type].tower; }); }
+function nearCity(from) {
+  var G = B.G, best = null;
+  G.cells.forEach(function (c) { if (c.t !== 3 || c.f === G.player || isAlly(G, G.player, c.f)) return; var e = unitAt(G, c.i), d = hd(from, c) + (e ? 3 : 0) + (c.cap ? 6 : 0); if (!best || d < best.d) best = { d: d, c: c }; });
+  return best;
+}
+function scout() { var b = null; myUnits().forEach(function (u) { if (!hasMoves(u)) return; var n = nearCity(B.G.cells[u.c]); if (n && (!b || n.d < b.d)) b = { d: n.d, u: u, c: n.c }; }); return b; }
+var LESSONS = [
+  { txt: 'Halkası parlayan askerler senin. <b>Birine dokun.</b>', at: function () { var s = scout(); return s ? s.u.c : -1; }, ok: function () { var u = B.sel && unitById(B.G, B.sel); return u && u.f === B.G.player; } },
+  { txt: '<b>Beyaz halkaya dokun</b>, asker oraya yürür.', at: function () {
+      var u = B.sel && unitById(B.G, B.sel); if (!u || !B.reach) { var s = scout(); return s ? s.u.c : -1; }
+      var n = nearCity(B.G.cells[u.c]), b = null; if (!n) return -1;
+      Object.keys(B.reach).forEach(function (k) { if (+k === u.c || unitAt(B.G, +k) || B.reach[k].emb) return; var d = hd(B.G.cells[k], n.c); if (!b || d < b.d) b = { d: d, i: +k }; }); return b ? b.i : -1; },
+    ok: function () { return myUnits().some(function (u) { return u.moved; }); } },
+  { txt: 'Şehrine dokun (içinde asker varsa <b>iki kez</b>) ve bir asker al.', at: function () { var G = B.G, c = G.cells.filter(function (c) { return c.t === 3 && c.f === G.player && recruitInfo(G, c, 'kilic').ok; }).sort(function (a, b) { return !!unitAt(G, a.i) - !!unitAt(G, b.i); })[0]; return c ? c.i : -1; },
+    ok: function () { return Object.keys(B.G.factions[B.G.player].recruited || {}).length > 0; }, skip: function () { return B.G.factions[B.G.player].gold < 30 || LESSONS[2].at() < 0; } },
+  { txt: 'Bitince <b>Devam et</b>: sıra rakiplere geçer.', dom: '#pEnd', ok: function () { return B.G.turn > B.tutT; } },
+  { txt: 'Kırmızı halka düşman. <b>Dokun:</b> sonucu görürsün. <b>Bir daha dokun:</b> saldırırsın.', at: function () {
+      var G = B.G, u = B.sel && unitById(G, B.sel); if (u && B.targets.length) return unitById(G, B.preview || B.targets[0]).c;
+      var a = myUnits().filter(function (x) { return !x.acted && hasTarget(x); })[0]; return a ? a.c : -1; },
+    ok: function () { return B.didAtk; }, wait: 'Düşmana yaklaş. Yanına gelince kırmızı halka çıkar.', skip: function () { return B.G.turn > B.tutT + 4; } },
+  { txt: 'Bu şehri al: <b>altının ve asker sınırın artar.</b>', at: function () { var s = scout(); if (s) return s.c.i; var u = myUnits()[0], n = u && nearCity(B.G.cells[u.c]); return n ? n.c.i : -1; }, ok: function () { return B.G.stats.cities > 0; }, skip: function () { return B.G.turn > B.tutT + 6; } },
+  { txt: 'Herkesle birden savaşma. <b>Barış ve ittifak burada.</b>', dom: '#hDip', ok: function () { return B.didDip; }, skip: function () { return B.G.noDip; } },
+  { txt: '', end: true }
 ];
 function showTip() {
-  var el = $('#hTip');
-  if (!B || !B.tut || B.tut > TIPS.length) { el.hidden = true; return; }
+  var el = $('#hTip'), L = B && B.tut ? LESSONS[B.tut - 1] : null;
+  document.querySelectorAll('.coach').forEach(function (e) { e.classList.remove('coach'); });
+  if (B) B.coach = -1;
+  if (!L || !B.cam || B.phase !== 'player') { el.hidden = true; return; } // kamera kurulmadan gösterme
+  var at = L.at ? L.at() : -1, txt = L.end ? 'Hazırsın! Kazanmak için <b>' + cityShare(B.G, B.G.player).need + ' şehre</b> ulaş. Takılırsan Rehber’e bak.' : L.wait && at < 0 ? L.wait : L.txt;
   el.hidden = false;
-  el.innerHTML = '<span>' + TIPS[B.tut - 1] + '</span><button id="tipNext">' + (B.tut < TIPS.length ? '›' : '✓') + '</button>';
-  $('#tipNext').onclick = function () { B.tut++; if (B.tut > TIPS.length) { save.tut = true; persist(); } showTip(); };
+  if (el.dataset.t !== txt) {
+    el.dataset.t = txt;
+    el.innerHTML = '<i class="tn">' + B.tut + '/' + LESSONS.length + '</i><span>' + txt + '</span><button id="tipNext">' + (L.end ? 'Tamam' : 'Geç') + '</button>';
+    $('#tipNext').onclick = function () { SFX.tap(); nextTip(L.end ? 99 : 1); };
+  }
+  if (L.dom && $(L.dom)) $(L.dom).classList.add('coach');
+  if (at >= 0) { if (B.coachSeen !== B.tut) { B.coachSeen = B.tut; var cc = B.G.cells[at], cp = w2s(cc.x, cc.y); if (cp.y < 210 || cp.y > H - 190 || cp.x < 40 || cp.x > W - 40) B.camT = { x: cc.x, y: cc.y }; } B.coach = at; dirty = true; }
+}
+function nextTip(n) { B.tut += n; if (B.tut > LESSONS.length) { B.tut = 0; save.tut = true; persist(); } showTip(); }
+/* her karede değil, saniyede birkaç kez denetlenir */
+function coachTick(now) {
+  if (!B.tut || now - (B.tutAt || 0) < 220) return; B.tutAt = now;
+  if (B.tutT === undefined) B.tutT = B.G.turn;
+  var L = LESSONS[B.tut - 1];
+  if (B.phase === 'player' && !playing && L && !L.end && (L.ok() || (L.skip && L.skip()))) { B.tut++; }
+  showTip();
+}
+function drawCoach(now) {
+  if (!(B.coach >= 0) || B.phase !== 'player') return;
+  var c = B.G.cells[B.coach], p = w2s(c.x, c.y), s = B.cam.s, k = (now % 1100) / 1100, y = p.y - s * (1.5 + Math.abs(Math.sin(now / 260)) * 0.28);
+  ctx.beginPath(); ctx.ellipse(p.x, p.y + s * 0.2, s * (0.5 + k * 0.7), s * (0.36 + k * 0.5), 0, 0, 7); ctx.strokeStyle = 'rgba(255,223,107,' + (1 - k) + ')'; ctx.lineWidth = Math.max(3, s * 0.1); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p.x, y + s * 0.5); ctx.lineTo(p.x - s * 0.34, y); ctx.lineTo(p.x - s * 0.13, y); ctx.lineTo(p.x - s * 0.13, y - s * 0.42); ctx.lineTo(p.x + s * 0.13, y - s * 0.42); ctx.lineTo(p.x + s * 0.13, y); ctx.lineTo(p.x + s * 0.34, y); ctx.closePath();
+  ctx.fillStyle = '#ffdf6b'; ctx.fill(); ctx.lineJoin = 'round'; ctx.strokeStyle = '#3a2a0c'; ctx.lineWidth = Math.max(1.5, s * 0.04); ctx.stroke();
 }
 
 /* ---------- seçim paneli (yalnız bir şey seçiliyken) ---------- */
@@ -913,7 +919,7 @@ function assignMenu() {
   }).join('') + '</div><div class="row"><button class="btn ghost" id="aNo">Vazgeç</button></div>');
   $('#aNo').onclick = closeModal;
   document.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () {
-    if (act(function () { return assignGeneral(G, G.player, b.dataset.g, u.id); })) { SFX.city(); closeModal(); fx({ k: 'ring', c: u.c, col: '#e8c977' }); selectUnit(unitById(G, u.id)); if (B.tut === 3) { B.tut = 4; showTip(); } }
+    if (act(function () { return assignGeneral(G, G.player, b.dataset.g, u.id); })) { SFX.city(); closeModal(); fx({ k: 'ring', c: u.c, col: '#e8c977' }); selectUnit(unitById(G, u.id)); }
   }; });
 }
 
@@ -925,7 +931,6 @@ function selectUnit(u) {
   B.reach = (u.f === G.player && u.mp > 0) ? reach(G, u) : null;
   B.targets = (u.f === G.player && !u.acted) ? G.units.filter(function (e) { return canAttack(G, u, e); }).map(function (e) { return e.id; }) : [];
   renderPanel(); dirty = true;
-  if (B.tut === 1 && u.f === G.player) { B.tut = 2; showTip(); }
 }
 function deselect() { B.sel = 0; B.view = null; B.reach = null; B.targets = []; B.preview = null; renderPanel(); dirty = true; }
 function nextUnit(silentIfNone) {
@@ -960,20 +965,20 @@ function tapCell(ci) {
       SFX.tap();
       playLog(function () { selectUnit(unitById(G, sel.id)); updateHud(); checkOver(); });
       B.reach = null; B.targets = []; B.preview = null; renderPanel();
-      if (B.tut === 2) { B.tut = 3; showTip(); }
     }
     return;
   }
+  // içinde birliğin olan şehre/kaleye ikinci dokunuş: şehri aç
+  if (sel && u && u.id === sel.id && (c.t === 3 || c.t === 4) && c.f === G.player) { SFX.tap(); B.sel = 0; B.reach = null; B.targets = []; B.preview = null; B.view = ci; renderPanel(); dirty = true; return; }
   if (u) { SFX.sel(); selectUnit(u); return; }
   SFX.tap();
   B.sel = 0; B.reach = null; B.targets = []; B.preview = null; B.view = ci;
-  if (B.tut === 4 && c.t === 3 && c.f === G.player) { B.tut = 5; showTip(); }
   renderPanel(); dirty = true;
 }
 function doAttack() {
   var G = B.G, a = unitById(G, B.sel), d = unitById(G, B.preview);
   if (!a || !d || !canAttack(G, a, d)) return;
-  B.lastAct = a.c;
+  B.lastAct = a.c; B.didAtk = true;
   attack(G, a, d, Math.random);
   B.undo = []; updateHud();
   B.preview = null; B.reach = null; B.targets = [];
@@ -1474,117 +1479,14 @@ function terPath(cx, chains, T) {
   cx.beginPath();
   chains.forEach(function (p) {
     p.forEach(function (q, i) { var x = (q[0] - T.x0) * T.k, y = (q[1] - T.y0) * T.k; i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
+    if (p.closed) cx.closePath();
   });
 }
-function buildTerrain(G) {
-  var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  G.cells.forEach(function (c) { x0 = Math.min(x0, c.x); y0 = Math.min(y0, c.y); x1 = Math.max(x1, c.x); y1 = Math.max(y1, c.y); });
-  x0 -= 2; y0 -= 2; x1 += 2; y1 += 2;
-  var k = Math.min(48, 2400 / Math.max(x1 - x0, y1 - y0)); // telefonda tuval belleği sınırlı
-  var T = { x0: x0, y0: y0, w: x1 - x0, h: y1 - y0, k: k, map: G.era + ":" + G.level, own: '' };
-  var cv = document.createElement('canvas'); cv.width = Math.ceil(T.w * k); cv.height = Math.ceil(T.h * k);
-  var cx = cv.getContext('2d');
-  // deniz
-  cx.fillStyle = '#2d5378'; cx.fillRect(0, 0, cv.width, cv.height);
-  for (var i = 0; i < 0; i++) { var rx = terHash(i, 1) * cv.width, ry = terHash(i, 2) * cv.height; cx.fillStyle = terHash(i, 3) > 0.5 ? 'rgba(255,255,255,.03)' : 'rgba(0,10,30,.05)'; cx.beginPath(); cx.arc(rx, ry, k * (1 + terHash(i, 4) * 3), 0, 7); cx.fill(); }
-  var coast = terChains(terEdges(G, function (c, n) { return c.t && (!n || !n.t); })).map(function (ch) { return terSmooth(ch, 0.35); });
-  T.coast = coast;
-  // sığ su bandı
-  cx.lineJoin = 'round';
-  terPath(cx, coast, T);
-  cx.strokeStyle = '#3b6a92'; cx.lineWidth = k * 1.1; cx.stroke();
-  cx.strokeStyle = '#4b7ea6'; cx.lineWidth = k * 0.55; cx.stroke();
-  // dalgalar
-  cx.strokeStyle = 'rgba(200,225,245,.22)'; cx.lineWidth = Math.max(1, k * 0.05); cx.lineCap = 'round';
-  G.cells.forEach(function (c) {
-    if (c.t || terHash(c.q, c.r) > 0.35) return;
-    var x = (c.x - x0) * k + (terHash(c.r, c.q) - 0.5) * k, y = (c.y - y0) * k;
-    cx.beginPath(); for (var j = 0; j < 3; j++) { cx.moveTo(x - k * 0.5, y + j * k * 0.16); cx.quadraticCurveTo(x - k * 0.25, y - k * 0.12 + j * k * 0.16, x, y + j * k * 0.16); cx.quadraticCurveTo(x + k * 0.25, y + k * 0.12 + j * k * 0.16, x + k * 0.5, y + j * k * 0.16); }
-    cx.stroke();
-  });
-  // kara
-  cx.save(); terPath(cx, coast, T); cx.clip();
-  cx.fillStyle = '#d3c6a0'; cx.fillRect(0, 0, cv.width, cv.height);
-  G.cells.forEach(function (c) {
-    if (!c.t) return;
-    var x = (c.x - x0) * k, y = (c.y - y0) * k, h = terHash(c.q * 3, c.r * 7);
-    var col = c.mt ? 'rgba(160,150,128,.55)' : h < 0.35 ? 'rgba(150,170,100,.35)' : h < 0.6 ? 'rgba(190,180,120,.3)' : 'rgba(225,210,170,.35)';
-    var g = cx.createRadialGradient(x, y, 0, x, y, k * 1.5); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
-    cx.fillStyle = g; cx.fillRect(x - k * 1.5, y - k * 1.5, k * 3, k * 3);
-  });
-  cx.restore();
-  // kıyı çizgisi
-  terPath(cx, coast, T); cx.strokeStyle = 'rgba(30,50,70,.75)'; cx.lineWidth = Math.max(1.5, k * 0.06); cx.stroke();
-  cx.strokeStyle = 'rgba(230,240,245,.35)'; cx.lineWidth = Math.max(1, k * 0.03);
-  cx.save(); cx.translate(0, k * 0.08); terPath(cx, coast, T); cx.restore(); cx.stroke();
-  // dağlar ve ormanlar (yukarıdan aşağı sıralı ki öndekiler üstte kalsın)
-  var deco = [];
-  G.cells.forEach(function (c) {
-    if (!c.t) return;
-    if (c.mt) { for (var m = 0; m < 3; m++) deco.push({ k: 'm', x: c.x + [-0.45, 0.4, -0.05][m] + (terHash(c.q, m) - 0.5) * 0.2, y: c.y + [-0.15, -0.05, 0.35][m], s: 0.75 + terHash(c.r, m) * 0.35 }); }
-    if ((c.t === 1 || c.mt) && terHash(c.r * 5, c.q * 2) < (c.mt ? 0.5 : 0.45)) {
-      var n = 2 + Math.floor(terHash(c.q, c.r * 3) * 4), ox = (terHash(c.r, 9) - 0.5) * 0.9, oy = (terHash(c.q, 9) - 0.5) * 0.7;
-      for (var t = 0; t < n; t++) deco.push({ k: 't', x: c.x + ox + (terHash(t, c.i) - 0.5) * 0.6, y: c.y + oy + (terHash(c.i, t) - 0.5) * 0.4, s: 0.8 + terHash(t, c.q) * 0.4, pine: c.y < 0 || terHash(c.i, 4) < 0.6 });
-    }
-  });
-  deco.sort(function (a, b) { return a.y - b.y; });
-  deco.forEach(function (d) {
-    var x = (d.x - x0) * k, y = (d.y - y0) * k, s = k * d.s;
-    if (d.k === 'm') {
-      cx.fillStyle = 'rgba(60,50,35,.25)'; cx.beginPath(); cx.ellipse(x + s * 0.1, y + s * 0.32, s * 0.6, s * 0.12, 0, 0, 7); cx.fill();
-      cx.beginPath(); cx.moveTo(x - s * 0.6, y + s * 0.3); cx.lineTo(x, y - s * 0.55); cx.lineTo(x + s * 0.6, y + s * 0.3); cx.closePath(); cx.fillStyle = '#a99d84'; cx.fill();
-      cx.beginPath(); cx.moveTo(x, y - s * 0.55); cx.lineTo(x + s * 0.6, y + s * 0.3); cx.lineTo(x + s * 0.08, y + s * 0.3); cx.lineTo(x + s * 0.1, y - s * 0.1); cx.closePath(); cx.fillStyle = '#7f7460'; cx.fill();
-      cx.beginPath(); cx.moveTo(x, y - s * 0.55); cx.lineTo(x - s * 0.6, y + s * 0.3); cx.lineTo(x - s * 0.35, y + s * 0.3); cx.closePath(); cx.fillStyle = '#c9bea6'; cx.fill();
-      cx.beginPath(); cx.moveTo(x, y - s * 0.55); cx.lineTo(x - s * 0.16, y - s * 0.28); cx.lineTo(x + s * 0.02, y - s * 0.33); cx.lineTo(x + s * 0.17, y - s * 0.27); cx.closePath(); cx.fillStyle = '#efe9dc'; cx.fill();
-    } else {
-      s *= 0.32;
-      cx.fillStyle = 'rgba(40,40,20,.25)'; cx.beginPath(); cx.ellipse(x + s * 0.2, y + s * 1.05, s * 0.55, s * 0.18, 0, 0, 7); cx.fill();
-      if (d.pine) {
-        cx.fillStyle = '#3f6b45'; cx.beginPath(); cx.moveTo(x, y - s * 1.2); cx.lineTo(x + s * 0.5, y + s * 0.9); cx.lineTo(x - s * 0.5, y + s * 0.9); cx.closePath(); cx.fill();
-        cx.fillStyle = '#2c5035'; cx.beginPath(); cx.moveTo(x, y - s * 1.2); cx.lineTo(x + s * 0.5, y + s * 0.9); cx.lineTo(x + s * 0.05, y + s * 0.9); cx.closePath(); cx.fill();
-      } else {
-        cx.fillStyle = '#5b7f3e'; cx.beginPath(); cx.arc(x, y, s * 0.6, 0, 7); cx.fill();
-        cx.fillStyle = '#7a9c50'; cx.beginPath(); cx.arc(x - s * 0.18, y - s * 0.18, s * 0.32, 0, 7); cx.fill();
-        cx.fillStyle = '#4a3622'; cx.fillRect(x - s * 0.06, y + s * 0.5, s * 0.12, s * 0.45);
-      }
-    }
-  });
-  T.cv = cv;
-  T.ov = document.createElement('canvas'); T.ov.width = cv.width; T.ov.height = cv.height;
-  return T;
-}
-/* sahiplik örtüsü: ülke rengi yarı saydam, kıyıya göre kırpılır; ülkeler arası sınır yumuşatılmış kesikli çizgi */
-function buildOwners(G, T) {
-  var cx = T.ov.getContext('2d'), k = T.k;
-  cx.clearRect(0, 0, T.ov.width, T.ov.height);
-  cx.save(); terPath(cx, T.coast, T); cx.clip();
-  G.cells.forEach(function (c) {
-    if (!c.t || c.f < 0) return;
-    hexPath(cx, (c.x - T.x0) * k, (c.y - T.y0) * k, k * 1.03);
-    cx.fillStyle = FACTIONS[G.factions[c.f].id].col; cx.fill();
-  });
-  cx.restore();
-  T.bord = terChains(terEdges(G, function (c, n) { return c.t && n && n.t && n.f !== c.f && n.i > c.i; })).map(function (ch) { return terSmooth(ch, 0.15); });
-}
-function drawTerrain(G) {
-  var T = TER;
-  if (!T || T.map !== G.era + ":" + G.level || T.cells !== G.cells.length) { T = TER = buildTerrain(G); T.cells = G.cells.length; }
-  var own = G.cells.map(function (c) { return c.f; }).join(',');
-  if (own !== T.own) { buildOwners(G, T); T.own = own; }
-  var p = w2s(T.x0, T.y0), sc = B.cam.s / T.k;
-  ctx.drawImage(T.cv, p.x, p.y, T.cv.width * sc, T.cv.height * sc);
-  ctx.globalAlpha = 0.26; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(T.ov, p.x, p.y, T.ov.width * sc, T.ov.height * sc); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.07; ctx.drawImage(T.ov, p.x, p.y, T.ov.width * sc, T.ov.height * sc); ctx.globalAlpha = 1;
-  // sınırlar
-  ctx.save(); ctx.translate(p.x, p.y); ctx.scale(sc, sc); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  terPath(ctx, T.bord, T);
-  ctx.strokeStyle = 'rgba(40,28,18,.55)'; ctx.lineWidth = T.k * 0.11; ctx.stroke();
-  ctx.strokeStyle = 'rgba(250,240,215,.8)'; ctx.lineWidth = T.k * 0.05; ctx.setLineDash([T.k * 0.22, T.k * 0.16]); ctx.stroke(); ctx.setLineDash([]);
-  ctx.restore();
-}
+/*TERRAIN*/
 function render(now) {
   var G = B.G, s = B.cam.s;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = '#2d5378'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#23507a'; ctx.fillRect(0, 0, W, H);
   var vis = [];
   G.cells.forEach(function (c) {
     var p = w2s(c.x, c.y);
@@ -1592,7 +1494,7 @@ function render(now) {
     vis.push([c, p]);
   });
   drawTerrain(G);
-  vis.forEach(function (v) { if (v[0].t === 2) drawFarm(v[1].x, v[1].y, s, v[0].lv); });
+  vis.forEach(function (v) { if (v[0].t === 2 && v[0].lv > 1) drawFarm(v[1].x, v[1].y, s, v[0].i); });
   // boğaz: şehrin içinden geçen su yolu
   vis.forEach(function (v) {
     var c = v[0], p = v[1]; if (!c.strait) return;
@@ -1604,7 +1506,7 @@ function render(now) {
     var mx = (pa.x + pb.x) / 2 + s * 0.38, my = (pa.y + pb.y) / 2;
     ctx.save(); ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.quadraticCurveTo(mx, my, pb.x, pb.y);
-    ctx.strokeStyle = '#2a5578'; ctx.lineWidth = s * 0.34; ctx.stroke();
+    ctx.lineCap = 'butt'; ctx.strokeStyle = 'rgba(200,205,175,.75)'; ctx.lineWidth = s * 0.44; ctx.stroke(); ctx.lineCap = 'round'; ctx.strokeStyle = '#5fa0bb'; ctx.lineWidth = s * 0.34; ctx.stroke();
     ctx.strokeStyle = 'rgba(180,220,245,.55)'; ctx.lineWidth = Math.max(1, s * 0.05); ctx.setLineDash([s * 0.12, s * 0.1]); ctx.stroke();
     ctx.restore();
   });
@@ -1640,16 +1542,17 @@ function render(now) {
   }
   if (B.view !== null && B.view !== undefined) { var vc = G.cells[B.view], vp = w2s(vc.x, vc.y); hexPath(ctx, vp.x, vp.y, s * 0.9); ctx.strokeStyle = '#e8c977'; ctx.lineWidth = 3; ctx.stroke(); }
   // yapılar
+  var names = [];
   vis.forEach(function (v) {
     var c = v[0], p = v[1];
     if (c.t === 3 || c.t === 4) {
-      var im = ART.bImg(c.t === 3 ? 'city' : 'castle', c.lv), wd = s * (c.t === 3 ? 1.45 : 1.2), ht = wd * 0.8125;
+      var im = ART.bImg(c.t === 3 ? 'city' : 'castle', c.lv, culture(G, c), G.era), wd = s * (c.t === 3 ? 2.15 : 1.95), ht = wd * 0.75;
       var occupied = !!unitAt(G, c.i);
-      var by = occupied ? p.y - s * 0.95 : p.y - ht * 0.55;
+      var by = occupied ? p.y - s * 1.12 : p.y - ht * 0.62;
       if (im.complete) ctx.drawImage(im, p.x - wd / 2, by, wd, ht);
       if (c.f >= 0 && s > 14) {
         // şehir ve kale üstünde sahibinin bayrağı
-        var fim = ART.flagImg(G.factions[c.f].id), fw = s * 0.4, fx0 = p.x - wd * 0.5, fy0 = by + ht * 0.05;
+        var fim = ART.flagImg(G.factions[c.f].id), fw = s * 0.4, fx0 = p.x - wd * 0.36, fy0 = by + ht * 0.02;
         ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = Math.max(1, s * 0.035); ctx.beginPath(); ctx.moveTo(fx0, fy0 + fw * 1.25); ctx.lineTo(fx0, fy0); ctx.stroke();
         if (fim.complete) { ctx.drawImage(fim, fx0, fy0, fw, fw * 0.667); ctx.strokeStyle = 'rgba(30,20,10,.6)'; ctx.lineWidth = 0.8; ctx.strokeRect(fx0, fy0, fw, fw * 0.667); }
       }
@@ -1657,12 +1560,11 @@ function render(now) {
       // seviye ve bina rozetleri
       var bx = p.x - s * 0.62, byy = p.y + s * 0.5;
       badge(bx, byy, s, String(c.lv), c.t === 3 ? '#f1e7d2' : '#d7cfbe');
-      if (c.smith) badge(bx + s * 0.34, byy, s, '⚒', '#c3ccd3');
-      if (c.port) badge(bx + s * (c.smith ? 0.68 : 0.34), byy, s, '⚓', '#a9d0ea');
-      if (c.f === G.player && revoltChance(G, c) >= 0.03) badge(p.x - s * 0.62, byy, s, '🔥', '#ff8a6a');
-      if (c.res) { var rx = p.x + s * 0.62; badge(rx, byy, s, c.res === 't' ? '⚖' : c.res === 'a' ? '◆' : '⛏', c.res === 't' ? '#e9d7a8' : c.res === 'a' ? '#f2c230' : '#b8c2ca'); }
-      if (c.nm && s > 22 && !occupied) label(c.nm, p.x, p.y + s * 0.62, s);
-      if (c.nm && s > 22 && occupied) label(c.nm, p.x, by - s * 0.02, s, true);
+      // demirci ve liman seviyenin üstünde, sol kenarda dizilir
+      var side = []; if (c.smith) side.push('smith'); if (c.port) side.push('port'); if (c.f === G.player && revoltChance(G, c) >= 0.03) side.push('fire');
+      side.forEach(function (b, i) { icon(b, bx - s * 0.02, byy - s * 0.36 * (i + 1), s); });
+      if (c.res) icon(c.res, p.x + s * 0.64, byy - s * 0.04, s * 1.25);
+      if (c.nm && s > 22) names.push(occupied ? [c.nm, p.x, by - s * 0.02, s, true] : [c.nm, p.x, p.y + s * 0.62, s]);
     }
   });
   // hedefler
@@ -1682,6 +1584,7 @@ function render(now) {
     if (e.killA && !unitById(G, e.a)) units.push({ id: -e.a, f: e.af, type: e.atype, c: e.ac, hp: 0, lvl: 1, emb: e.aemb, ghost: a });
   });
   units.forEach(function (u) { drawUnit(u, now); });
+  names.forEach(function (n) { label.apply(null, n); });
   // efektler
   FX = FX.filter(function (f) { return now - f.t0 < f.dur; });
   FX.forEach(function (f) {
@@ -1715,29 +1618,14 @@ function badge(x, y, s, t, col) {
   ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#2b2015'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.fillStyle = '#2b2015'; ctx.font = '700 ' + (r * 1.35) + 'px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y + 0.5);
 }
+function icon(k, x, y, s) { var im = ART.badgeImg(k), r = Math.max(6.5, s * 0.185); if (im.complete) ctx.drawImage(im, x - r, y - r, r * 2, r * 2); }
+/* şehrin mimarisi ilk sahibinin kültüründen gelir; fetihle değişmez */
+function culture(G, c) { var o = c.o0 === undefined ? c.f : c.o0; return o >= 0 ? ART.faith(G.factions[o].id) : c.f >= 0 ? ART.faith(G.factions[c.f].id) : 'kilise'; }
 function label(t, x, y, s, top) {
   ctx.font = '600 ' + Math.max(10, s * 0.26) + 'px "Alegreya Sans", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = top ? 'bottom' : 'top';
-  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(30,22,14,.75)'; ctx.strokeText(t, x, y); ctx.fillStyle = '#fbf3df'; ctx.fillText(t, x, y);
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, s * 0.075); ctx.strokeStyle = 'rgba(30,22,14,.75)'; ctx.strokeText(t, x, y); ctx.fillStyle = '#fbf3df'; ctx.fillText(t, x, y);
 }
-function drawMountain(x, y, s) {
-  ctx.fillStyle = 'rgba(70,60,50,.35)';
-  ctx.beginPath(); ctx.moveTo(x - s * 0.7, y + s * 0.45); ctx.lineTo(x - s * 0.25, y - s * 0.35); ctx.lineTo(x + s * 0.05, y + s * 0.1); ctx.lineTo(x + s * 0.3, y - s * 0.2); ctx.lineTo(x + s * 0.7, y + s * 0.45); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.55)';
-  ctx.beginPath(); ctx.moveTo(x - s * 0.36, y - s * 0.16); ctx.lineTo(x - s * 0.25, y - s * 0.35); ctx.lineTo(x - s * 0.13, y - s * 0.16); ctx.closePath(); ctx.fill();
-}
-function drawFarm(x, y, s, lv) {
-  // tarla yamaları: eğik dörtgenler, sulanınca yeşil ve kanal
-  var cols = lv > 1 ? ['#9fbf55', '#b7cf62', '#8cae4a', '#c9d46a'] : ['#d8c26a', '#c9b45c', '#e0cf7c', '#bfae5a'];
-  ctx.save(); ctx.translate(x, y); ctx.transform(1, 0.18, -0.35, 0.62, 0, 0);
-  for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) {
-    var px = (i - 1.5) * s * 0.42, py = (j - 1.5) * s * 0.42;
-    ctx.fillStyle = cols[(i * 3 + j) % 4]; ctx.fillRect(px, py, s * 0.39, s * 0.39);
-    ctx.strokeStyle = 'rgba(90,70,30,.35)'; ctx.lineWidth = Math.max(0.6, s * 0.02);
-    for (var k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(px + k * s * 0.1, py); ctx.lineTo(px + k * s * 0.1, py + s * 0.39); ctx.stroke(); }
-  }
-  if (lv > 1) { ctx.strokeStyle = 'rgba(80,150,210,.9)'; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.beginPath(); ctx.moveTo(-s * 0.65, -s * 0.02); ctx.lineTo(s * 0.65, -s * 0.02); ctx.stroke(); }
-  ctx.restore();
-}
+function drawFarm(x, y, s, i) { ctx.drawImage(farmSprite(i % 6, 2), x - s * 0.95, y - s * 0.9, s * 1.9, s * 1.9); }
 function drawUnit(u, now) {
   var G = B.G, s = B.cam.s, pos = u.ghost ? { x: G.cells[u.c].x, y: G.cells[u.c].y } : unitDrawPos(u, now);
   var p = w2s(pos.x, pos.y);
@@ -1758,7 +1646,7 @@ function drawUnit(u, now) {
   else if (mine && !done && B.phase === 'player') { ctx.beginPath(); ctx.ellipse(p.x, cy + size * 0.38, size * 0.38, size * 0.11, 0, 0, 7); ctx.strokeStyle = 'rgba(255,240,190,.9)'; ctx.lineWidth = 2; ctx.stroke(); }
   var type = figType(u), im = ART.fig(type, col);
   if (done) ctx.filter = 'saturate(.35) brightness(.85)';
-  if (im.complete) ctx.drawImage(im, p.x - size / 2 + dx, cy - size * 0.58, size, size);
+  if (im.complete) ctx.drawImage(ART.lit(im), p.x - size / 2 + dx, cy - size * 0.58, size, size);
   else if (!im.onload) im.onload = function () { dirty = true; };   // başka çağın figürü ilk kez yükleniyor
   ctx.filter = 'none';
   if (!u.ghost) {
@@ -1798,12 +1686,13 @@ function loop(now) {
     if (Math.hypot(t.x - B.cam.x, t.y - B.cam.y) < 0.05) B.camT = null;
     dirty = true;
   }
-  if (dirty || B.anim.length || FX.length) { render(now); dirty = !!(B.anim.length || FX.length); }
+  coachTick(now);
+  if (dirty || B.anim.length || FX.length) { render(now); drawCoach(now); dirty = !!(B.anim.length || FX.length || B.coach >= 0); }
   requestAnimationFrame(loop);
 }
 // figürler yüklenince yeniden çiz
 ['kilic', 'okcu', 'atli', 'kadirga', 'nakliye', 'kule', 'kule2', 'kule3', 'insaat'].forEach(function (t) { Object.keys(FACTIONS).concat(['n']).forEach(function (f) { var im = ART.fig(t, f === 'n' ? NEUTRAL_COL : FACTIONS[f].col); im.onload = function () { dirty = true; }; }); });
-for (var lv = 1; lv <= 6; lv++) { ART.bImg('city', lv).onload = function () { dirty = true; }; if (lv <= 4) ART.bImg('castle', lv).onload = function () { dirty = true; }; }
+ART.onload = function () { dirty = true; };
 
 /* ---------- açılış ---------- */
 renderHelp();
