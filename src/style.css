@@ -241,6 +241,9 @@ p { margin: 0; line-height: 1.45; }
 .tri3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tcard { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; min-width: 0; }
 .tfig { width: 64px; height: 64px; }
+.spcard { flex-direction: row; text-align: left; gap: 12px; margin-top: 8px; }
+.spcard .tfig { flex: none; }
+.spcard p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
 .tn { font-family: var(--f-display); font-weight: 700; font-size: 16px; }
 .tb { font-size: 12px; color: var(--muted); }
 .tst { display: flex; gap: 6px; font-family: var(--f-num); font-weight: 700; font-size: 14px; color: var(--brass2); }

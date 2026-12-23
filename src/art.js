@@ -324,6 +324,38 @@ var ART = (function () {
       '<path d="M18 46l4-8M30 46l2-8" stroke="#2b3020" stroke-width="2.4"/>' +
       '<g fill="#1d1d1f" stroke="#555" stroke-width="1.4"><circle cx="12" cy="52" r="4.6"/><circle cx="24" cy="52" r="4.6"/><circle cx="36" cy="52" r="4.6"/><circle cx="51" cy="52" r="4.6"/></g>';
   };
+  FIG.ozel = function (C, D, L) {   // mancınık
+    return '<ellipse cx="32" cy="58" rx="26" ry="4.5" fill="rgba(0,0,0,.35)"/>' +
+      '<path d="M8 47h46v5H8z" fill="#7a5228" stroke="' + OUT + '" stroke-width="1.5"/>' +
+      '<path d="M20 48l12-28 12 28" fill="none" stroke="' + OUT + '" stroke-width="6.5" stroke-linejoin="round"/><path d="M20 48l12-28 12 28" fill="none" stroke="#8d6232" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M25 38h14" stroke="#5a3a1c" stroke-width="3"/>' +
+      '<path d="M50 33 13 10" stroke="' + OUT + '" stroke-width="5.4" stroke-linecap="round"/><path d="M50 33 13 10" stroke="#a87840" stroke-width="3.2" stroke-linecap="round"/>' +
+      '<path d="M46 31h12v11H46z" fill="#5e6670" stroke="' + OUT + '" stroke-width="1.5"/><path d="M46 35h12" stroke="#8b949e" stroke-width="1.2"/>' +
+      '<path d="M6 9q5 8 12 3" fill="none" stroke="#4a3018" stroke-width="2"/><circle cx="11" cy="7.5" r="5" fill="#8b9097" stroke="' + OUT + '" stroke-width="1.4"/><path d="M8.5 6q2-2 4-1" stroke="#c4c9cf" stroke-width="1.2" fill="none"/>' +
+      '<path d="M32 20V5" stroke="' + OUT + '" stroke-width="1.8"/><path d="M32.5 5h14l-4 4 4 4h-14z" fill="' + C + '" stroke="' + OUT + '" stroke-width="1.2"/><path d="M34 9h7" stroke="' + L + '" stroke-width="1.6"/>' +
+      '<g fill="#6b4422" stroke="' + OUT + '" stroke-width="1.3"><circle cx="16" cy="53" r="5.4"/><circle cx="47" cy="53" r="5.4"/></g><circle cx="16" cy="53" r="1.6" fill="#2a1f17"/><circle cx="47" cy="53" r="1.6" fill="#2a1f17"/>';
+  };
+  FIG['ozel@1'] = function (C, D, L) {   // makineli tüfek, kum torbaları ve nişancı
+    return '<ellipse cx="32" cy="58" rx="27" ry="4.5" fill="rgba(0,0,0,.35)"/>' +
+      '<path d="M8 38q6-9 16-6l3 18H8z" fill="' + C + '" stroke="' + OUT + '" stroke-width="1.5"/><path d="M11 40l12-5" stroke="#2a2016" stroke-width="2"/>' +
+      '<circle cx="19" cy="24" r="6.4" fill="#e2b48c" stroke="' + OUT + '" stroke-width="1.5"/><path d="M12 23q0-9 7-9t7 9z" fill="' + D + '" stroke="' + OUT + '" stroke-width="1.3"/><path d="M11 23h17" stroke="#1d1712" stroke-width="2"/>' +
+      '<path d="M22 37l10-3" stroke="' + C + '" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="34" r="2.4" fill="#e2b48c"/>' +
+      '<path d="M37 36l-6 14M38 36l9 14" stroke="#2b2f34" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M29 29h13v7H29z" fill="#3b4148" stroke="' + OUT + '" stroke-width="1.4"/><path d="M42 29.5h14v6H42z" fill="#5a636c" stroke="' + OUT + '" stroke-width="1.4"/><path d="M45 29.5v6M48.500 29.5v6M52 29.5v6" stroke="#2b2f34" stroke-width="1"/><path d="M56 32.500h6" stroke="#22262a" stroke-width="2.6"/>' +
+      '<path d="M34 36q-1 7 5 9" fill="none" stroke="#d9b04f" stroke-width="2.6" stroke-dasharray="1.6 1.2"/>' +
+      '<g fill="#b59c6c" stroke="' + OUT + '" stroke-width="1.2"><rect x="4" y="50" width="15" height="7.500" rx="3.6"/><rect x="18" y="50" width="15" height="7.500" rx="3.6"/><rect x="32" y="50" width="15" height="7.500" rx="3.6"/><rect x="46" y="50" width="14" height="7.500" rx="3.6"/><rect x="11" y="44" width="15" height="7.500" rx="3.6"/><rect x="41" y="44" width="15" height="7.500" rx="3.6"/></g>';
+  };
+  FIG['ozel@2'] = function (C, D, L) {   // İHA: havada, gölgesi yerde
+    return '<ellipse cx="32" cy="58" rx="18" ry="3.4" fill="rgba(0,0,0,.3)"/>' +
+      '<path d="M27 28 4 15l3-2 27 9z" fill="#8f99a3" stroke="' + OUT + '" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<path d="M14 36l-7-9 3-1 10 7z" fill="#79838d" stroke="' + OUT + '" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<path d="M12 37q14-10 33-12 9 0 13 4-2 5-11 7-20 5-35 4z" fill="#c3cad1" stroke="' + OUT + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M45 25q9 0 13 4-4 2-10 2-4-2-3-6z" fill="#5d6a76" stroke="' + OUT + '" stroke-width="1"/>' +
+      '<path d="M32 34l17 15 4-1-10-16z" fill="#a9b2bb" stroke="' + OUT + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M41 41l8 7 3-.7-5-8z" fill="' + C + '"/><path d="M4 15l3-2 8 2.700-3 3.700z" fill="' + C + '"/>' +
+      '<path d="M22 32l12-3" stroke="' + C + '" stroke-width="3.4"/><circle cx="50" cy="35.500" r="2.600" fill="#22262a" stroke="#8fd0e6" stroke-width="1"/>' +
+      '<path d="M35 38l9-2" stroke="#3b4148" stroke-width="3" stroke-linecap="round"/><path d="M44 36l2-.5" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>' +
+      '<ellipse cx="10" cy="38" rx="1.600" ry="7" fill="#4a525a" opacity=".75"/>';
+  };
   FIG['atli@2'] = function (C, D, L) {   // ana muharebe tankı
     return '<ellipse cx="32" cy="57" rx="29" ry="4.5" fill="rgba(0,0,0,.35)"/>' +
       '<path d="M5 46q0-5 5-5h44q5 0 5 5v4q0 5-5 5H10q-5 0-5-5z" fill="#2b2f26" stroke="' + OUT + '" stroke-width="1.6"/>' +

@@ -108,7 +108,7 @@ function renderHome() {
     '<div class="eras">' + ERAS.map(function (E, i) {
       var st = eraStars(i), max = Math.max(1, levelsOf(i).length * 3);
       return '<button class="era' + (E.ready ? '' : ' soon') + '" data-era="' + i + '"><div><div class="nm">' + E.name + '</div><div class="yr">' + E.years + '</div></div>' +
-        '<div class="units">' + E.land.map(function (u) { return '<span class="uchip">' + (E.ready ? ART.figInline(u, '#8a7c63', i) : '<span class="q">?</span>') + '</span>'; }).join('') + '</div>' +
+        '<div class="units">' + E.land.concat('ozel').map(function (u) { return '<span class="uchip">' + (E.ready ? ART.figInline(u, '#8a7c63', i) : '<span class="q">?</span>') + '</span>'; }).join('') + '</div>' +
         '<p class="bl">' + E.blurb + '</p>' +
         (E.ready ? '<div class="prog"><div class="bar"><i style="width:' + Math.round(st / max * 100) + '%"></i></div><span class="stars">★ ' + st + ' / ' + max + '</span></div>' : '<div class="prog"><span class="soonb">Yakında</span></div>') + '</button>';
     }).join('') + '</div>';
@@ -159,6 +159,7 @@ function openEra(e) {
       return '<div class="tcard"><div class="tfig">' + ART.figInline(t, '#3c6fb4', e) + '</div><div class="tn">' + T.name + '</div><div class="tb">→ ' + UT[T.beats].name + '’yı yener</div>' +
         '<div class="tst"><span>' + I.sword + T.atk + '</span><span>' + I.shield + T.def + '</span><span>' + I.boot + T.mv + '</span></div></div>';
     }).join('') + '</div>' +
+    '<div class="tcard spcard"><div class="tfig">' + ART.figInline('ozel', '#3c6fb4', e) + '</div><div><div class="tn">' + UT.ozel.name + '</div><p>' + UT.ozel.desc + ' En fazla ' + UT.ozel.max + ' tane.</p></div></div>' +
     '<div class="eyebrow">Seferler</div><div class="levels">' + levelsOf(e).map(function (L, l) {
       var M = MAPS[L.map], st = save.stars[e + '-' + l] || 0, un = levelUnlocked(e, l);
       var nc = M.cells.filter(function (c) { return c[2] === 3; }).length, nk = M.cells.filter(function (c) { return c[2] === 4; }).length;
@@ -350,7 +351,7 @@ function renderHelp() {
   $('#scr-help .wrap').innerHTML = '<div class="topbar"><h2>Rehber</h2></div><button class="btn" id="learn">Oynayarak öğren</button>' +
     sec(I.flag, 'Tur nasıl oynanır', '<ol><li>Birliğine dokun: gidebileceği yerler açılır, saldırabileceği düşmanlar kırmızı halkalı.</li><li>Askerin bulunduğu şehre ikinci kez dokun: şehir açılır.</li><li>Boş yere dokun: yürür. Düşmana dokun: tahmin çıkar, <b>Saldır</b>.</li><li>Şehrine dokun: asker al, geliştir. Boş arazine dokun: kule kur.</li><li>Geri al düğmesi açıksa son hamleni geri alabilirsin. Saldırı ve anlaşmalar geri alınmaz.</li><li>Bitince <b>Devam et</b>. Botların turundan sonra kısa bir özet gelir.</li></ol>', true) +
     sec(I.coin, 'Kaynaklar ve ticaret', '<ul><li>Bazı şehirler değerlidir: <b>⚖ ticaret merkezi</b> (limanı varsa daha çok altın), <b>◆ altın madeni</b> ve <b>⛏ demir madeni</b>. Kimin elindeyse ona ek gelir verir.</li><li><b>Altın</b> şehirlerden, <b>gıda</b> tarla ve şehirlerden, <b>demir</b> demirciden gelir. Her birlik turda 1 gıda yer; gıda biterse herkes can kaybeder.</li><li><b>Ordu sınırı:</b> 4 + şehir başına 2 (10. şehirden sonra 1) + kale başına 1. Kuleler sayılmaz.</li><li><b>Ticaret</b> başkentte, turda en fazla ' + TRADE_MAX + ' takas. İlk ' + TRADE_FAIR + ' takas adil, sonrakilerde tüccar her seferinde %25 daha pahalı (kırmızı çerçeve).</li></ul>') +
-    sec(I.sword, 'Savaş', '<ul><li>Üçgen: yaya atlıyı, atlı menzilliyi, menzilli yayayı yener (×1,5).</li><li>Menzilliler uzaktan vurur, uzaktan vurulan karşılık veremez.</li><li>Dağ, şehir ve kale savunma verir. ' + LAST_N + ' ya da daha az şehri kalan ülke <b>son direnişe</b> geçer: şehir ve kalelerini %30 daha güçlü savunur. Yaralı birlik daha zayıf vurur.</li><li>Atlı düşmanı yok ederse zincirleme saldırmaya ve ilerlemeye devam eder.</li><li>Kendi birliklerinin içinden geçebilirsin, dolu hücrede duramazsın.</li></ul>') +
+    sec(I.sword, 'Savaş', '<ul><li>Üçgen: yaya atlıyı, atlı menzilliyi, menzilli yayayı yener (×1,5).</li><li>Her çağın bir özel birliği var, demirci ister, en fazla 3 tane: <b>mancınık</b> surları yok sayar, <b>makineli tüfek</b> vurduğunu yerinde durdurur, <b>İHA</b> her şeyin üstünden uçar ama şehir alamaz.</li><li>Menzilliler uzaktan vurur, uzaktan vurulan karşılık veremez.</li><li>Dağ, şehir ve kale savunma verir. ' + LAST_N + ' ya da daha az şehri kalan ülke <b>son direnişe</b> geçer: şehir ve kalelerini %30 daha güçlü savunur. Yaralı birlik daha zayıf vurur.</li><li>Atlı düşmanı yok ederse zincirleme saldırmaya ve ilerlemeye devam eder.</li><li>Kendi birliklerinin içinden geçebilirsin, dolu hücrede duramazsın.</li></ul>') +
     sec(I.mUp, 'Moral', '<ul><li><b>Sarı ok:</b> yanında 2 dost birlik ya da son turda düşman yok etmek (+%10).</li><li><b>Mavi ok:</b> kıskaç (−%20), ağır kıskaç (−%30), çevrili (−%45). 4 düşmanla sarılınca iki mavi ok.</li><li>Yakın ve Modern Çağ’da şehir ya da kaleden uzaklaşan birlik <b>ikmalsiz</b> kalır: −%15 ve iyileşmez.</li></ul>') +
     sec(I.castle, 'Yapılar ve kuleler', '<ul><li><b>Şehir</b> 6, <b>kale</b> 4, <b>demirci</b> 3, <b>tarla</b> ve <b>liman</b> 2 seviye.</li><li>Alınan şehir geliştirmelerini korur; yalnız alındığı tur gelirin 1/10’unu verir.</li><li>Her tur kendi boş arazine bir kule: <b>savunma</b> (saldırmaz, 2 tur), <b>savaş kulesi</b> (yanındakine saldırır, 2 tur), <b>ok kulesi</b> / top tabyası / füze bataryası (2 hücre uzağa, 3 tur).</li><li>İnşaat sırasında kule yarı savunmalıdır.</li></ul>') +
     sec(I.anchor, 'Deniz ve boğazlar', '<ul><li>Kara birliği denize yalnız kendi limanlı şehrinden biner.</li><li>Nakliyedeki birlik kıyıya çıkarma saldırısı yapabilir ama savunmasızdır; yanına savaş gemisi al.</li><li><b>Yeşil çift ok:</b> dar boğaz. Kara birlikleri buradan karşıya yürür, gemiler su yolundan geçer.</li><li><b>Boğaz şehri</b> (İstanbul): gemiler içinden geçer; şehirde düşman garnizonu varsa boğaz kapanır.</li></ul>') +
@@ -632,7 +633,7 @@ function unitHTML(u) {
   // sağdaki eylem simgeleri
   var acts = '';
   if (g) {
-    var isSpec = g.spec === u.type || (g.spec === 'kale' && G.cells[u.c].t >= 3);
+    var isSpec = g.spec === roleOf(u.type) || (g.spec === 'kale' && G.cells[u.c].t >= 3);
     acts += '<button class="gbtn' + (isSpec ? ' spec' : '') + '" id="uGen" aria-label="General">' + ART.portrait(g, G.era) + '<em>+' + Math.round((genMul(g) * (isSpec ? specMul(g) : 1) - 1) * 100) + '%</em></button>';
   } else if (mine && !UT[u.type].tower && freeGenerals(G, G.player).length) {
     acts += '<button class="ibtn gold" id="uAssign" aria-label="General ata">' + I.genplus + '</button>';
@@ -674,9 +675,11 @@ function previewHTML() {
   var tags = '';
   if (UT[a.type].beats === d.type && !a.emb) tags += '<span class="tag good">×1,5</span>';
   if (UT[d.type].beats === a.type && !d.emb) tags += '<span class="tag bad">×1,5</span>';
-  if (terrainMul(G, G.cells[d.c], d) > 1.01) tags += '<span class="tag">' + I.shield + '×' + terrainMul(G, G.cells[d.c], d).toFixed(1).replace('.', ',') + '</span>';
+  if (terrainMul(G, G.cells[d.c], d) > 1.01 && !(UT[a.type].siege && G.cells[d.c].t >= 3)) tags += '<span class="tag">' + I.shield + '×' + terrainMul(G, G.cells[d.c], d).toFixed(1).replace('.', ',') + '</span>';
   var spl = splashOf(G, a, d); if (spl.length) tags += '<span class="tag good">' + I.fire + '+' + spl.length + '</span>';
   if (a.vol && (genOf(G, a) || {}).skill === 'seri') tags += '<span class="tag">' + I.sword + '½</span>';
+  if (UT[a.type].siege && G.cells[d.c].t >= 3 && !a.emb) tags += '<span class="tag good">' + I.castle + '×2</span>';
+  if (UT[a.type].pins && !p.kill && !UT[d.type].tower) tags += '<span class="tag good">' + I.boot + '0</span>';
   if (marked(G, a, d)) tags += '<span class="tag good">' + I.sword + '+20%</span>';
   if (p.die) tags += '<span class="tag bad">' + I.skull + '</span>';
   tags += moraleTag(G, a) + moraleTag(G, d);
@@ -708,7 +711,7 @@ function cellHTML(c) {
   if (!mine) return s + spyRow(G, c);
   var cols = FACTIONS[G.factions[f].id].col, tiles = [];
   if (c.t === 3 || c.t === 4) {
-    var types = c.t === 3 ? ['kilic', 'okcu', 'atli'].concat(G.navy ? ['kadirga'] : []) : ['kilic', 'okcu', 'atli'];
+    var types = c.t === 3 ? ['kilic', 'okcu', 'atli', 'ozel'].concat(G.navy ? ['kadirga'] : []) : ['kilic', 'okcu', 'atli', 'ozel'];
     types.forEach(function (t) { var r = recruitInfo(G, c, t); tiles.push(tile('data-rec="' + t + '"', '<span class="rf">' + ART.figInline(t, cols) + '</span>', UT[t].name, costTag(r.g, r.i), r)); });
   }
   function up(what, icon, label, info) { if (info) tiles.push(tile('data-up="' + what + '"', '<span class="ri">' + icon + '</span>', label + ' ' + info.next, costTag(info.g, info.i), info)); }
@@ -910,7 +913,7 @@ function offerPopup(forced) {
 }
 function genMenu() {
   var G = B.G, u = unitById(G, B.sel), g = genOf(G, u); if (!g) return;
-  var mine = u.f === G.player, si = ART.specInfo(g.spec), isSpec = g.spec === u.type || (g.spec === 'kale' && G.cells[u.c].t >= 3);
+  var mine = u.f === G.player, si = ART.specInfo(g.spec), isSpec = g.spec === roleOf(u.type) || (g.spec === 'kale' && G.cells[u.c].t >= 3);
   modal('<div class="gm"><span class="gmp">' + ART.portrait(g, G.era) + '</span><div><h3>' + esc(g.name) + '</h3><div class="muted">' + rankLabel(g, G.era) + '</div>' +
     '<span class="spec sm" style="--sc:' + si.col + '"><svg viewBox="0 0 24 24">' + si.icon + '</svg>' + specName(g.spec, G.era) + '</span></div></div>' +
     '<div class="rinfo"><div>' + I.sword + '<span>Güç</span><b>+' + Math.round((genMul(g) - 1) * 100) + '%</b><i>' + (isSpec ? 'uzman: +' + Math.round((specMul(g) - 1) * 100) + '% daha' : 'uzmanlık dışı') + '</i></div>' +
@@ -922,7 +925,7 @@ function genMenu() {
 function assignMenu() {
   var G = B.G, u = unitById(G, B.sel), free = freeGenerals(G, G.player);
   modal('<h3>General ata: ' + unitName(u) + '</h3><div class="choices" style="grid-template-columns:1fr">' + free.map(function (g) {
-    var spec = g.spec === u.type || (g.spec === 'kale' && (G.cells[u.c].t >= 3)), si = ART.specInfo(g.spec);
+    var spec = g.spec === roleOf(u.type) || (g.spec === 'kale' && (G.cells[u.c].t >= 3)), si = ART.specInfo(g.spec);
     return '<button class="choice" data-g="' + g.id + '"><span class="por">' + ART.portrait(g, G.era) + '</span><div style="min-width:0"><div class="t">' + esc(g.name) + '</div>' +
       '<div class="s">' + rankLabel(g, G.era) + '</div><div class="s"><b>' + SKILLS[g.skill].name + '</b>: ' + SKILLS[g.skill].desc + '</div><div class="s"><span class="spec sm" style="--sc:' + si.col + '"><svg viewBox="0 0 24 24">' + si.icon + '</svg>' + specName(g.spec, G.era) + '</span>' + (spec ? ' <span class="good">✓ bu birliğe uygun</span>' : '') + '</div></div></button>';
   }).join('') + '</div><div class="row"><button class="btn ghost" id="aNo">Vazgeç</button></div>');
@@ -960,7 +963,7 @@ function tapCell(ci) {
     B.preview = u.id; SFX.sel(); renderPanel(); dirty = true; return;
   }
   // hareket
-  if (sel && B.reach && B.reach[ci] && ci !== sel.c && !u) {
+  if (sel && B.reach && B.reach[ci] && !B.reach[ci].pass && ci !== sel.c && !u) {
     if (!B.betrayOk && (c.t === 3 || c.t === 4) && isAlly(G, G.player, c.f)) {
       modal('<h3>İttifak bozulacak</h3><p class="muted">' + esc(c.nm || 'Bu yer') + ' müttefikin ' + factionName(G, c.f) + '’a ait. Girersen şehri alırsın ama ittifak biter ve diğer ülkeler ' + DISTRUST_TURNS + ' tur sana güvenmez.</p>' +
         '<div class="row"><button class="btn ghost" id="bNo">Vazgeç</button><button class="btn warnb" id="bYes">İhanet et</button></div>');
@@ -1542,7 +1545,7 @@ function render(now) {
   if (B.reach && B.phase === 'player') {
     Object.keys(B.reach).forEach(function (k) {
       var ci = +k, c = G.cells[ci]; if (ci === unitById(G, B.sel).c) return;
-      if (unitAt(G, ci)) return;
+      if (unitAt(G, ci) || B.reach[k].pass) return;
       var p = w2s(c.x, c.y);
       ctx.beginPath(); ctx.ellipse(p.x, p.y, s * 0.5, s * 0.36, 0, 0, 7);
       ctx.fillStyle = 'rgba(20,30,45,.25)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(3, s * 0.11); ctx.stroke();
@@ -1617,7 +1620,7 @@ function render(now) {
     var k = Math.max(0, Math.min(1, (now - a.t0) / a.dur)), e = a.e, A = G.cells[e.ac], D = G.cells[e.dc];
     if (e.ranged || e.naval) {
       var t = Math.min(1, k / 0.55), x = A.x + (D.x - A.x) * t, y = A.y + (D.y - A.y) * t - Math.sin(t * Math.PI) * 0.9, p = w2s(x, y);
-      if (k < 0.55) { ctx.fillStyle = '#f3ecdc'; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(2.5, s * 0.07), 0, 7); ctx.fill(); }
+      if (k < 0.55) { ctx.fillStyle = '#f3ecdc'; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(2.5, s * (e.atype === 'ozel' && !G.era ? 0.13 : 0.07)), 0, 7); ctx.fill(); }
     }
   });
   B.anim = B.anim.filter(function (a) { return now - a.t0 < a.dur; });
@@ -1701,7 +1704,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 // figürler yüklenince yeniden çiz
-['kilic', 'okcu', 'atli', 'kadirga', 'nakliye', 'kule', 'kule2', 'kule3', 'insaat'].forEach(function (t) { Object.keys(FACTIONS).concat(['n']).forEach(function (f) { var im = ART.fig(t, f === 'n' ? NEUTRAL_COL : FACTIONS[f].col); im.onload = function () { dirty = true; }; }); });
+['kilic', 'okcu', 'atli', 'ozel', 'kadirga', 'nakliye', 'kule', 'kule2', 'kule3', 'insaat'].forEach(function (t) { Object.keys(FACTIONS).concat(['n']).forEach(function (f) { var im = ART.fig(t, f === 'n' ? NEUTRAL_COL : FACTIONS[f].col); im.onload = function () { dirty = true; }; }); });
 ART.onload = function () { dirty = true; };
 
 /* ---------- açılış ---------- */

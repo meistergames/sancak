@@ -17,7 +17,7 @@ async def main():
         await pg.evaluate('()=>{__sancak.save().tut=true;__sancak.show("home")}')
         await pg.click('.era[data-era="2"]'); await pg.wait_for_timeout(300); await shot('M1-era')
         names = await pg.evaluate('()=>[...document.querySelectorAll(".tcard .tn")].map(x=>x.textContent)'); print('birlikler', names)
-        assert names == ['Piyade', 'Roketatar', 'Tank']
+        assert names == ['Piyade', 'Roketatar', 'Tank', 'İHA']
         await pg.click('.lvl[data-l="0"]'); await pg.wait_for_timeout(300)
         await pg.click('[data-f="kirmizi"]'); await pg.click('#sGo'); await pg.wait_for_timeout(1200); await shot('M2-start')
         # düşman birliğini başkentin yanına koy, seç, hava saldırısı
