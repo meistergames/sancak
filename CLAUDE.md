@@ -18,6 +18,9 @@ but must stay simple on a phone (no nested menus) and must never be pay-to-win (
 - Max 4 generals per battle (player chooses in setup); legends rest 5 turns when wounded, normal generals 3.
 
 ## Workflow
+- Country balance: `HANDI` in engine.js (start handicap per map and country, also drives the Kolay/Orta/Zor label). After map, unit or AI changes check
+  `node tests/balance.js 6 5001`; retune a map with `node tools/tune.js <map index> /tmp/h.json` and confirm on fresh seeds.
+- The four trade buttons in the city panel and the three tower types stay as they are (owner's decision).
 - After rule changes run `node tests/sim.js 4` and look at win rates per faction; `npm test` must pass.
 - After UI changes run `python3 tests/smoke.py <shots-dir>` and look at the screenshots at 390×844.
 - Commit to `main` only when tests pass; CI deploys to GitHub Pages.

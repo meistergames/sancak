@@ -227,4 +227,14 @@ console.log('✓ senaryo seçenekleri');
   t1.type = 'kule3'; assert(E.canAttack(g, t1, e2), 'ok kulesi 2 hücre');
   assert(E.predict(g, t1, e2).back === 0, 'uzaktan atışa karşılık yok');
   console.log('✓ kuleler'); }
+{ // son direniş, uzayan cephe, başlangıç dengesi
+  const g = fresh(), c = g.cells.find(x => x.t === 3 && x.f === P), u = { f: P, c: c.i, type: 'kilic' }, own = g.cells.filter(x => x.t === 3 && x.f === P);
+  const other = g.factions.findIndex((f, i) => i !== P);
+  g.cells.forEach(x => { if (x.t === 3) x.f = P; }); g.nc = null; const many = E.terrainMul(g, c, u), all = g.cells.filter(x => x.t === 3).length, k = g.cells.filter(x => x.t === 4 && x.f === P).length;
+  assert(!E.lastStand(g, P) && E.armyCap(g, P) === 4 + 2 * Math.min(10, all) + Math.max(0, all - 10) + k, 'uzayan cephe: 10. şehirden sonra 1');
+  g.cells.forEach(x => { if (x.t === 3 && x !== c) x.f = other; }); g.nc = null;
+  assert(E.lastStand(g, P) && Math.abs(E.terrainMul(g, c, u) / many - E.LAST_DEF) < 1e-9, 'son direniş savunması');
+  const M = JSON.parse(require('fs').readFileSync(__dirname + '/../src/maps.json', 'utf8'));
+  for (const n in E.HANDI) { const m = M.find(x => x.name === n); assert(m && Object.keys(E.HANDI[n]).every(f => m.factions.includes(f)), 'denge tablosu haritayla uyuşmalı: ' + n); }
+  console.log('✓ son direniş, uzayan cephe, denge tablosu'); }
 console.log('KURAL TESTLERİ TAMAM');

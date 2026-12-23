@@ -183,7 +183,8 @@ function openSetup(e, l) {
   var land = M.cells.filter(function (c) { return c[2]; });
   var sel = M.factions.slice().sort(function (a, b) { return cnt(b) - cnt(a); })[0];
   function cnt(f) { return land.filter(function (c) { return c[3] === f; }).length; }
-  function diff(n) { return n >= 15 ? 'Kolay' : n >= 9 ? 'Orta' : 'Zor'; }
+  // etiket ülkenin haritadaki yerine göre: ortada sıkışan zor, köşedeki kolay (engine.js HANDI)
+  function diff(f) { var h = handi(M, f); return h <= -1.5 ? 'Kolay' : h < 3 ? 'Orta' : 'Zor'; }
   var gens = GENERALS.filter(function (g) { return g.era === e; });
   var dfc = save.diff == null ? 1 : save.diff, noDip = !!save.noDip;
   var legs = LEGENDS.filter(function (L) { return legUnlocked(L.id); }), gsel = chosenGens(e);
@@ -196,10 +197,10 @@ function openSetup(e, l) {
     };
     modal('<div class="shead"><div class="eyebrow">' + ERAS[e].name + ' · ' + (L.bonus ? 'Bonus sefer' : 'Sefer ' + (l + 1)) + '</div><h2>' + M.name + '</h2>' + (L.story ? '<p class="story">' + L.story + '</p>' : '') + '</div>' +
       '<div class="eyebrow">Ülkeni seç</div><div class="choices fc">' + M.factions.map(function (fid) {
-        var n = cnt(fid), c = land.filter(function (x) { return x[3] === fid && x[2] === 3; }).length;
+        var c = land.filter(function (x) { return x[3] === fid && x[2] === 3; }).length;
         var cap = land.filter(function (x) { return x[3] === fid && x[7]; })[0];
         return '<button class="choice' + (sel === fid ? ' on' : '') + '" data-f="' + fid + '">' + ART.flag(fid) + '<div style="min-width:0"><div class="t">' + fname(fid, e, L.map) + '</div>' +
-          '<div class="s">' + (cap ? esc(cap[6]) + ' · ' : '') + c + ' şehir · <span class="diff-' + diff(n) + '">' + diff(n) + '</span></div></div></button>';
+          '<div class="s">' + (cap ? esc(cap[6]) + ' · ' : '') + c + ' şehir · <span class="diff-' + diff(fid) + '">' + diff(fid) + '</span></div></div></button>';
       }).join('') + '</div>' +
       '<div class="eyebrow">Generaller <span class="gcount">' + gsel.length + ' / ' + MAX_GENS + ' seçili</span></div><div class="gtiles">' +
       gens.map(function (g) {
@@ -343,8 +344,8 @@ function renderHelp() {
   var sec = function (ic, title, body, open) { return '<details class="gd"' + (open ? ' open' : '') + '><summary><span class="gi">' + ic + '</span>' + title + '</summary><div class="gb">' + body + '</div></details>'; };
   $('#scr-help .wrap').innerHTML = '<div class="topbar"><h2>Rehber</h2></div><button class="btn" id="learn">Oynayarak öğren</button>' +
     sec(I.flag, 'Tur nasıl oynanır', '<ol><li>Birliğine dokun: gidebileceği yerler açılır, saldırabileceği düşmanlar kırmızı halkalı.</li><li>Askerin bulunduğu şehre ikinci kez dokun: şehir açılır.</li><li>Boş yere dokun: yürür. Düşmana dokun: tahmin çıkar, <b>Saldır</b>.</li><li>Şehrine dokun: asker al, geliştir. Boş arazine dokun: kule kur.</li><li>Geri al düğmesi açıksa son hamleni geri alabilirsin. Saldırı ve anlaşmalar geri alınmaz.</li><li>Bitince <b>Devam et</b>. Botların turundan sonra kısa bir özet gelir.</li></ol>', true) +
-    sec(I.coin, 'Kaynaklar ve ticaret', '<ul><li>Bazı şehirler değerlidir: <b>⚖ ticaret merkezi</b> (limanı varsa daha çok altın), <b>◆ altın madeni</b> ve <b>⛏ demir madeni</b>. Kimin elindeyse ona ek gelir verir.</li><li><b>Altın</b> şehirlerden, <b>gıda</b> tarla ve şehirlerden, <b>demir</b> demirciden gelir. Her birlik turda 1 gıda yer; gıda biterse herkes can kaybeder.</li><li><b>Ordu sınırı:</b> 2 + şehir başına 2 + kale başına 1 (kuleler sayılmaz).</li><li><b>Ticaret</b> başkentte, turda en fazla ' + TRADE_MAX + ' takas. İlk ' + TRADE_FAIR + ' takas adil, sonrakilerde tüccar her seferinde %25 daha pahalı (kırmızı çerçeve).</li></ul>') +
-    sec(I.sword, 'Savaş', '<ul><li>Üçgen: yaya atlıyı, atlı menzilliyi, menzilli yayayı yener (×1,5).</li><li>Menzilliler uzaktan vurur, uzaktan vurulan karşılık veremez.</li><li>Dağ, şehir ve kale savunma verir. Yaralı birlik daha zayıf vurur.</li><li>Atlı düşmanı yok ederse zincirleme saldırmaya ve ilerlemeye devam eder.</li><li>Kendi birliklerinin içinden geçebilirsin, dolu hücrede duramazsın.</li></ul>') +
+    sec(I.coin, 'Kaynaklar ve ticaret', '<ul><li>Bazı şehirler değerlidir: <b>⚖ ticaret merkezi</b> (limanı varsa daha çok altın), <b>◆ altın madeni</b> ve <b>⛏ demir madeni</b>. Kimin elindeyse ona ek gelir verir.</li><li><b>Altın</b> şehirlerden, <b>gıda</b> tarla ve şehirlerden, <b>demir</b> demirciden gelir. Her birlik turda 1 gıda yer; gıda biterse herkes can kaybeder.</li><li><b>Ordu sınırı:</b> 4 + şehir başına 2 (10. şehirden sonra 1) + kale başına 1. Kuleler sayılmaz.</li><li><b>Ticaret</b> başkentte, turda en fazla ' + TRADE_MAX + ' takas. İlk ' + TRADE_FAIR + ' takas adil, sonrakilerde tüccar her seferinde %25 daha pahalı (kırmızı çerçeve).</li></ul>') +
+    sec(I.sword, 'Savaş', '<ul><li>Üçgen: yaya atlıyı, atlı menzilliyi, menzilli yayayı yener (×1,5).</li><li>Menzilliler uzaktan vurur, uzaktan vurulan karşılık veremez.</li><li>Dağ, şehir ve kale savunma verir. ' + LAST_N + ' ya da daha az şehri kalan ülke <b>son direnişe</b> geçer: şehir ve kalelerini %30 daha güçlü savunur. Yaralı birlik daha zayıf vurur.</li><li>Atlı düşmanı yok ederse zincirleme saldırmaya ve ilerlemeye devam eder.</li><li>Kendi birliklerinin içinden geçebilirsin, dolu hücrede duramazsın.</li></ul>') +
     sec(I.mUp, 'Moral', '<ul><li><b>Sarı ok:</b> yanında 2 dost birlik ya da son turda düşman yok etmek (+%10).</li><li><b>Mavi ok:</b> kıskaç (−%20), ağır kıskaç (−%30), çevrili (−%45). 4 düşmanla sarılınca iki mavi ok.</li><li>Yakın ve Modern Çağ’da şehir ya da kaleden uzaklaşan birlik <b>ikmalsiz</b> kalır: −%15 ve iyileşmez.</li></ul>') +
     sec(I.castle, 'Yapılar ve kuleler', '<ul><li><b>Şehir</b> 6, <b>kale</b> 4, <b>demirci</b> 3, <b>tarla</b> ve <b>liman</b> 2 seviye.</li><li>Alınan şehir geliştirmelerini korur; yalnız alındığı tur gelirin 1/10’unu verir.</li><li>Her tur kendi boş arazine bir kule: <b>savunma</b> (saldırmaz, 2 tur), <b>savaş kulesi</b> (yanındakine saldırır, 2 tur), <b>ok kulesi</b> / top tabyası / füze bataryası (2 hücre uzağa, 3 tur).</li><li>İnşaat sırasında kule yarı savunmalıdır.</li></ul>') +
     sec(I.anchor, 'Deniz ve boğazlar', '<ul><li>Kara birliği denize yalnız kendi limanlı şehrinden biner.</li><li>Nakliyedeki birlik kıyıya çıkarma saldırısı yapabilir ama savunmasızdır; yanına savaş gemisi al.</li><li><b>Yeşil çift ok:</b> dar boğaz. Kara birlikleri buradan karşıya yürür, gemiler su yolundan geçer.</li><li><b>Boğaz şehri</b> (İstanbul): gemiler içinden geçer; şehirde düşman garnizonu varsa boğaz kapanır.</li></ul>') +

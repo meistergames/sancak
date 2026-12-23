@@ -102,9 +102,11 @@ var UPGRADES = [
   { id: 'diplomat', kind: 'covert', name: 'Diplomatlar', max: 3, cost: [40, 80, 130], per: 6 }
 ];
 function upg(G, fi, id) { var f = fi >= 0 ? G.factions[fi] : null; if (id === 'kule2' || id === 'kule3') id = 'kule'; return f && f.upg && f.upg[id] || 0; }
+/* ordu sınırı: 4 + şehir başına 2 (10. şehirden sonra 1: uzayan cephe) + kale başına 1 */
+var CAP_BASE = 4, CAP_BIG = 10;
 function armyCap(G, fi) {
-  var n = 2;
-  G.cells.forEach(function (c) { if (c.f === fi) { if (c.t === 3) n += 2; if (c.t === 4) n += 1; } });
+  var n = CAP_BASE, k = 0;
+  G.cells.forEach(function (c) { if (c.f === fi) { if (c.t === 3) n += ++k > CAP_BIG ? 1 : 2; if (c.t === 4) n += 1; } });
   return n;
 }
 function armySize(G, fi) { return G.units.filter(function (u) { return u.f === fi && !UT[u.type].tower; }).length; }
@@ -252,6 +254,27 @@ function linkDist(a, b) { return a.link && a.link.indexOf(b.i) >= 0 ? 1 : hd(a, 
 function hd(a, b) { var A = cubeOf(a.q, a.r), B = cubeOf(b.q, b.r); return Math.max(Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1]), Math.abs(A[2] - B[2])); }
 
 /* ============================ Oyun ============================ */
+/* başlangıç dengesi (tools/tune.js ile bulunur): harita adı -> ülke rengi -> basamak. 
+   Her artı basamak: gelir +%12, 25 altın ve sınırda bir asker; eksi basamak: gelir −%8. Oyuncu yalnız altın ve askerleri alır, geliri değişmez. Ortada kalan ülkeler artı, köşedekiler eksi alır. */
+var HANDI = {
+  'İtalya ve Akdeniz': { yesil: 8, sari: 0.5, turuncu: -4, mavi: 2, siyah: 8, bordo: -4 },
+  'Balkanlar ve Anadolu': { kirmizi: -2, mor: 5, turkuaz: -3, siyah: 6, bordo: 6, yesil: 2.5, sari: -3, kahve: -3 },
+  'Akdeniz': { sari: 2, mavi: 3.5, yesil: -0.5, turkuaz: -1, kirmizi: -4, turuncu: 1, kahve: 8, mor: 7.5, siyah: -4 },
+  'Avrupa': { mavi: 8, siyah: 5.5, buz: -2.5, sari: -4, yesil: 4, kirmizi: -4, turuncu: 4, bordo: 8, mor: 8, turkuaz: 5, kahve: 7.5 },
+  'İber Yarımadası': { sari: 7, kirmizi: 4, kahve: 2, mavi: -2.5 },
+  'Moğol Bozkırı': { kahve: 6.5, siyah: 2.5, kirmizi: 3.5, mavi: 4, yesil: 1, mor: 0.5, sari: -3.5, turuncu: 1.5 },
+  'Batı Avrupa': { mavi: 2.5, buz: -4, turuncu: 7.5, kahve: 4.5, siyah: -1.5, sari: 8, yesil: -1.5 },
+  'Doğu Cephesi ve Kafkasya': { buz: -2, siyah: 2, bordo: 3.5, yesil: 6, kirmizi: -4, mor: 6.5, turuncu: -3, kahve: 6.5 },
+  'Uzak Doğu 1904': { kirmizi: -4, buz: 0.5, mavi: 3, sari: 7, yesil: 6.5, turuncu: -4 },
+  'İskandinavya ve Baltık': { turkuaz: -2.5, sari: 4, buz: -4, kirmizi: 3, siyah: 1, turuncu: 5.5, yesil: 3.5 },
+  'Güney Amerika': { sari: 2.5, mavi: 4.5, yesil: -1.5, mor: -2.5, kahve: 6, turkuaz: -1, buz: 6 }
+};
+function handi(M, id) { return (HANDI[M.name] && HANDI[M.name][id]) || 0; }
+// gelir çarpanı; haritadaki ortalama 1 kalır, yani denge ayarı oyunu oyuncu için zorlaştırmaz
+function handiEco(M, id) {
+  var raw = function (f) { var h = handi(M, f); return 1 + (h > 0 ? 0.12 : 0.08) * h; };
+  return raw(id) * M.factions.length / M.factions.reduce(function (a, f) { return a + raw(f); }, 0);
+}
 function newGame(o) {
   // o: { era, level, player (faction id), generals: [{id, xp}], seed }
   setEra(o.era || 0);
@@ -263,7 +286,7 @@ function newGame(o) {
   G.factions = M.factions.map(function (id, i) {
     fidx[id] = i;
     var me = id === o.player, up = me ? (o.upgrades || {}) : {};
-    return { id: id, gold: 100 + 40 * (up.baslangic || 0) + (me && diff === 0 ? 40 : 0), food: 8, iron: 3, alive: true, isPlayer: me, generals: [], eco: me ? 1 + 0.1 * (up.hazine || 0) : L.aiEco * DIFF_ECO[diff], recruited: {}, upg: up };
+    return { id: id, gold: 100 + 40 * (up.baslangic || 0) + (me && diff === 0 ? 40 : 0), food: 8, iron: 3, alive: true, isPlayer: me, generals: [], eco: me ? 1 + 0.1 * (up.hazine || 0) : L.aiEco * DIFF_ECO[diff] * handiEco(M, id), recruited: {}, upg: up };
   });
   M.cells.forEach(function (c, i) {
     var p = hexXY(c[0], c[1]);
@@ -295,6 +318,21 @@ function newGame(o) {
     if (c.t === 3 && c.cap) { addUnit(G, c.f, 'kilic', c.i, 1); var n = freeNear(G, c, R); if (n >= 0) addUnit(G, c.f, 'okcu', n, 1); }
     else if (c.t === 3) addUnit(G, c.f, R() < 0.5 ? 'kilic' : 'okcu', c.i, 1);
     else if (c.t === 4) addUnit(G, c.f, c.f < 0 ? 'kilic' : 'okcu', c.i, 1);
+  });
+  // denge askerleri: komşu ülkelere en yakın boş kendi hücrelerine
+  G.factions.forEach(function (f, fi) {
+    var h = handi(M, f.id); if (h <= 0) return;
+    f.gold += 25 * h;
+    var bases = G.cells.filter(function (c) { return c.f === fi && c.t >= 3; });
+    for (var k = 0; k < Math.round(h); k++) {
+      var spot = null;
+      bases.forEach(function (b, bi) { b.nb.forEach(function (j) {
+        var n = G.cells[j]; if (!n.t || n.f !== fi || unitAt(G, j)) return;
+        var d = 9; G.cells.forEach(function (x) { if (x.t === 3 && x.f >= 0 && x.f !== fi) d = Math.min(d, hd(x, n)); });
+        d += ((bi + k) % bases.length) * 0.4; if (!spot || d < spot.d) spot = { d: d, i: j };
+      }); });
+      if (spot) addUnit(G, fi, k % 2 ? 'okcu' : 'kilic', spot.i, 1);
+    }
   });
   // generaller
   var pi = -1;
@@ -542,6 +580,7 @@ function capture(G, c, fi) {
   if (fi === G.player && c.t === 3) G.stats.cities++;
   if (fi === G.player && c.t === 4 && from !== fi) G.stats.forts = (G.stats.forts || 0) + 1;
   if (from >= 0 && c.t === 3) { G.recentLoss = G.recentLoss || []; G.recentLoss[from] = G.turn; }
+  G.nc = null;
   G.log.push({ t: 'capture', c: c.i, from: from, to: fi });
   checkElim(G, from, fi);
   checkWin(G);
@@ -795,6 +834,7 @@ function cedeCell(G, ci, to) {
   }));
   group.forEach(function (x) { x.f = to; });
   group.forEach(function (x) { var u = unitAt(G, x.i); if (u && u.f === from) relocate(G, u); });
+  G.nc = null;
   G.log.push({ t: 'cede', c: ci, from: from, to: to });
   checkElim(G, from, to);
 }
@@ -1004,12 +1044,17 @@ function dahiNear(G, u) {
 }
 function genMul(g) { return 1.25 + 0.05 * g.rank; }   // 1. rütbe +%30 … 5. rütbe +%50
 function specMul(g) { return 1.15 + 0.05 * g.rank; }  // uzmanlık ek +%20 … +%40
+/* son direniş: 3 ya da daha az şehri kalan ülke şehir ve kalelerini daha güçlü savunur */
+var LAST_N = 3, LAST_DEF = 1.3;
+function recount(G) { var n = G.factions.map(function () { return 0; }); G.cells.forEach(function (c) { if (c.t === 3 && c.f >= 0) n[c.f]++; }); G.nc = n; }
+function lastStand(G, fi) { if (fi < 0) return false; if (!G.nc) recount(G); return G.nc[fi] > 0 && G.nc[fi] <= LAST_N; }
 function terrainMul(G, c, u) {
   if (u.emb || isNaval(u) || c.t === 0) return 1;
   var m = 1;
   if (c.mt) m *= 1.3;
   if (c.t === 3) m *= 1 + 0.08 * c.lv;
   if (c.t === 4) m *= 1 + CASTLE_DEF[c.lv];
+  if ((c.t === 3 || c.t === 4) && lastStand(G, u.f) && c.f === u.f) m *= LAST_DEF;
   return m;
 }
 function canAttack(G, a, d) {
@@ -1245,10 +1290,20 @@ function freeGenerals(G, fi) { return G.factions[fi].generals.filter(function (g
 function starsFor(G) { return G.turn <= G.par ? 3 : G.turn <= Math.round(G.par * 1.4) ? 2 : 1; }
 
 /* ============================ Yapay zekâ ============================ */
+/* güçler dengesi: botlar öne geçen ülkeyi yakın, can çekişen ülkeyi uzak hedef sayar (oyuncu için de aynı kural).
+   Değer, hedefe eklenen "sanal uzaklık": 0 lider, 1,5 olağan, zayıfladıkça 6'ya kadar. Bağımsız şehir her zaman 0. */
+function targetOff(G, fi) {
+  var n = {}, all = 0, alive = 0, off = { '-1': 0 };
+  G.cells.forEach(function (c) { if (c.t === 3) { all++; if (c.f >= 0) n[c.f] = (n[c.f] || 0) + 1; } });
+  G.factions.forEach(function (f, i) { if (n[i]) alive++; });
+  var avg = all / Math.max(2, alive);
+  G.factions.forEach(function (f, i) { var k = (n[i] || 0) / avg; off[i] = k >= 1.5 ? 0 : k >= 0.8 ? 1.5 : k >= 0.5 ? 3.5 : 6; });
+  return off;
+}
 /* hedefe uzaklık haritası (kara + liman üzerinden deniz) */
-function distMap(G, fi, targets, naval, landOnly) {
+function distMap(G, fi, targets, naval, landOnly, off) {
   var D = {}, q = [];
-  targets.forEach(function (t) { D[t] = 0; q.push(t); });
+  targets.forEach(function (t) { D[t] = off ? off[G.cells[t].f] || 0 : 0; q.push(t); });
   while (q.length) {
     q.sort(function (a, b) { return D[a] - D[b]; });
     var ci = q.shift(), c = G.cells[ci];
@@ -1296,9 +1351,10 @@ function* aiTurn(G, fi, R) {
   // hedefler
   var tgtCities = G.cells.filter(function (c) { return c.t === 3 && foe(G, c.f, fi); }).map(function (c) { return c.i; });
   var castles = G.cells.filter(function (c) { return c.t === 4 && foe(G, c.f, fi); }).map(function (c) { return c.i; });
-  var DM = distMap(G, fi, tgtCities.concat(castles), false);
+  var off = targetOff(G, fi), DM = distMap(G, fi, tgtCities.concat(castles), false, false, off);
+  DM.off = off;
   // karadan ulaşılabilen hedef varken birlikler karadan yürür; denize yalnız limandakiler ve kara yolu olmayanlar açılır
-  DM.land = G.navy ? distMap(G, fi, tgtCities.concat(castles), false, true) : DM;
+  DM.land = G.navy ? distMap(G, fi, tgtCities.concat(castles), false, true, off) : DM;
   var DMn = G.navy ? distMap(G, fi, G.units.filter(function (u) { return foe(G, u.f, fi) && (u.emb || isNaval(u) || G.cells[u.c].coast); }).map(function (u) { return u.c; }), true) : {};
   DM.invs = INV_SLOTS.map(function (k) { return invPlan(G, fi, DM, R, k); }).filter(Boolean);
   var first = {}; DM.invs.forEach(function (m) { if (m.v.ph <= 1) first[m.v.port] = 1; }); // limandaki önce çıksın ki arkasındaki girebilsin
@@ -1426,6 +1482,7 @@ function aiUnit(G, u, DM, DMn, R) {
       if (e.f === G.player && G.turn < G.grace) return;
       if (genOf(G, e)) val += 8;
       if (full && !p.die && (ec.t === 3 || ec.t === 4)) val += 10;
+      if (e.f >= 0 && (ec.t === 3 || ec.t === 4) && DM.off) val += 6 - DM.off[e.f] * 5; // zayıfın son şehrine değil liderin şehrine
       if (strike && !p.die && hd(ec, G.cells[inv.v.tgt]) <= 1) val += 12;
       val -= r.cost * 0.5;
       if (!best || val > best.val) best = { val: val, ci: ci, e: e };
@@ -1667,5 +1724,5 @@ function runAI(G, fi, R) { var it = aiTurn(G, fi, R); while (!it.next().done) { 
 if (typeof module !== 'undefined') module.exports = {
   recordHist: recordHist, setMaps: function (m) { MAPS = m; }, newGame: newGame, endTurn: endTurn, runAI: runAI, aiTurn: aiTurn, reach: reach, moveUnit: moveUnit,
   attack: attack, canAttack: canAttack, predict: predict, recruit: recruit, upgrade: upgrade, upgradeInfo: upgradeInfo, recruitInfo: recruitInfo,
-  assignGeneral: assignGeneral, income: income, annexInfo: annexInfo, answerDeal: answerDeal, dealHint: dealHint, dealNeed: dealNeed, annex: annex, isAlly: isAlly, allyCount: allyCount, makeAlly: makeAlly, proposeDeal: proposeDeal, applyDeal: applyDeal, aiOffer: aiOffer, cedeCell: cedeCell, power: power, morale: morale, moraleInfo: moraleInfo, MORALE: MORALE, MORALE_UP: MORALE_UP, LEGENDS: LEGENDS, MAX_GENS: MAX_GENS, ROLE_TYPE: ROLE_TYPE, SKILLS: SKILLS, armyCap: armyCap, armySize: armySize, UPGRADES: UPGRADES, DIFF_MEDAL: DIFF_MEDAL, ANNEX_STEP: ANNEX_STEP, cityShare: cityShare, buildTower: buildTower, trade: trade, tradeInfo: tradeInfo, towerInfo: towerInfo, TOWERS: TOWERS, TRADE_MAX: TRADE_MAX, unitAt: unitAt, GENERALS: GENERALS, LEVELS: LEVELS, canAir: canAir, airStrike: airStrike, spyInfo: spyInfo, patchSave: patchSave, CIVIC: CIVIC, civicGold: civicGold, RES: RES, resGold: resGold, RES_IRON: RES_IRON, sabInfo: sabInfo, sabotage: sabotage, sendSpy: sendSpy, assnInfo: assnInfo, assassinate: assassinate, revoltChance: revoltChance, angry: angry, SPY_COST: SPY_COST, ASSN_COST: ASSN_COST, airReady: airReady, airDmg: airDmg, AIR_RANGE: AIR_RANGE, ERA_LEVELS: ERA_LEVELS, levelsOf: levelsOf, setEra: setEra, supplied: supplied, UT: UT, starsFor: starsFor, rng: rng
+  assignGeneral: assignGeneral, income: income, annexInfo: annexInfo, answerDeal: answerDeal, dealHint: dealHint, dealNeed: dealNeed, annex: annex, isAlly: isAlly, allyCount: allyCount, makeAlly: makeAlly, proposeDeal: proposeDeal, applyDeal: applyDeal, aiOffer: aiOffer, cedeCell: cedeCell, power: power, morale: morale, moraleInfo: moraleInfo, MORALE: MORALE, MORALE_UP: MORALE_UP, LEGENDS: LEGENDS, MAX_GENS: MAX_GENS, ROLE_TYPE: ROLE_TYPE, SKILLS: SKILLS, armyCap: armyCap, armySize: armySize, UPGRADES: UPGRADES, DIFF_MEDAL: DIFF_MEDAL, ANNEX_STEP: ANNEX_STEP, cityShare: cityShare, buildTower: buildTower, trade: trade, tradeInfo: tradeInfo, towerInfo: towerInfo, TOWERS: TOWERS, TRADE_MAX: TRADE_MAX, unitAt: unitAt, GENERALS: GENERALS, LEVELS: LEVELS, canAir: canAir, airStrike: airStrike, spyInfo: spyInfo, terrainMul: terrainMul, HANDI: HANDI, handi: handi, lastStand: lastStand, LAST_DEF: LAST_DEF, LAST_N: LAST_N, patchSave: patchSave, CIVIC: CIVIC, civicGold: civicGold, RES: RES, resGold: resGold, RES_IRON: RES_IRON, sabInfo: sabInfo, sabotage: sabotage, sendSpy: sendSpy, assnInfo: assnInfo, assassinate: assassinate, revoltChance: revoltChance, angry: angry, SPY_COST: SPY_COST, ASSN_COST: ASSN_COST, airReady: airReady, airDmg: airDmg, AIR_RANGE: AIR_RANGE, ERA_LEVELS: ERA_LEVELS, levelsOf: levelsOf, setEra: setEra, supplied: supplied, UT: UT, starsFor: starsFor, rng: rng
 };
