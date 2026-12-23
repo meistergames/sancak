@@ -301,7 +301,7 @@ function legendsHTML() {
       return '<div class="gen leg' + (un ? '' : ' locked') + '"><div class="por">' + ART.portrait({ look: L.look, spec: ROLE_TYPE[L.role][0] }, 0) + '</div><div style="min-width:0">' +
         '<div class="nm">' + (un ? L.name : '???') + '</div><div class="ep">' + (un ? L.epithet : 'Bilinmeyen bir efsane') + '</div>' +
         '<div class="rk"><span>Efsane</span></div></div>' +
-        '<div class="info">' + (un ? '<div class="specrow"><span class="spec" style="--sc:' + ART.specInfo(ROLE_TYPE[L.role][0]).col + '"><svg viewBox="0 0 24 24">' + ART.specInfo(ROLE_TYPE[L.role][0]).icon + '</svg>' + { yaya: 'Yaya', atli: 'Atlı', menzil: 'Menzilli', deniz: 'Donanma' }[L.role] + ' uzmanı</span></div><div><span class="k">Yetenek</span><b>' + SKILLS[L.skill].name + '</b>: ' + SKILLS[L.skill].desc + '</div>' +
+        '<div class="info">' + (un ? '<div class="specrow"><span class="spec" style="--sc:' + ART.specInfo(ROLE_TYPE[L.role][0]).col + '"><svg viewBox="0 0 24 24">' + ART.specInfo(ROLE_TYPE[L.role][0]).icon + '</svg>' + { yaya: 'Yaya', atli: 'Atlı', menzil: 'Menzilli', deniz: 'Donanma', kale: 'Şehir ve kale' }[L.role] + ' uzmanı</span></div><div><span class="k">Yetenek</span><b>' + SKILLS[L.skill].name + '</b>: ' + SKILLS[L.skill].desc + '</div>' +
           '<div><span class="k">Güç</span>En yüksek rütbe: saldırı ve savunma +%' + Math.round((genMul({ rank: 5 }) - 1) * 100) + ', uzmanlıkta ek +%' + Math.round((specMul({ rank: 5 }) - 1) * 100) + '</div>' +
           '<div><span class="k">Yara</span>Birliği yok olursa 5 tur dinlenir</div>'
           : '<div class="xp"><div class="bar"><i style="width:' + pct + '%"></i></div><span>' + L.hint + (L.goal.n > 1 ? ' (' + pr + '/' + L.goal.n + ')' : '') + '</span></div>') +
@@ -676,6 +676,7 @@ function previewHTML() {
   if (UT[d.type].beats === a.type && !d.emb) tags += '<span class="tag bad">×1,5</span>';
   if (terrainMul(G, G.cells[d.c], d) > 1.01) tags += '<span class="tag">' + I.shield + '×' + terrainMul(G, G.cells[d.c], d).toFixed(1).replace('.', ',') + '</span>';
   var spl = splashOf(G, a, d); if (spl.length) tags += '<span class="tag good">' + I.fire + '+' + spl.length + '</span>';
+  if (marked(G, a, d)) tags += '<span class="tag good">' + I.sword + '+20%</span>';
   if (p.die) tags += '<span class="tag bad">' + I.skull + '</span>';
   tags += moraleTag(G, a) + moraleTag(G, d);
   return '<div class="pv"><div class="pvs"><div class="ufig sm">' + ART.figInline(figType(a), colA) + '</div>' + hpBar(a.hp, a.hp - p.back) + '</div>' +
@@ -1337,7 +1338,7 @@ function playFilm(G, done) {
 /* sefer sonunda sayaçları ömür boyu toplamlara ekle; aynı sefer ikinci kez bitince (fethe devam) sadece farkı ekler */
 function bankLegendStats(G, win, st) {
   save.ls = save.ls || {}; save.leg = save.leg || {}; G.banked = G.banked || {};
-  ['cavK', 'rngK', 'navK', 'pinK', 'forts'].forEach(function (k) {
+  ['cavK', 'rngK', 'navK', 'pinK', 'forts', 'elims', 'holdK'].forEach(function (k) {
     var v = G.stats[k] || 0; save.ls[k] = (save.ls[k] || 0) + v - (G.banked[k] || 0); G.banked[k] = v;
   });
   var d = G.diff == null ? 1 : G.diff;

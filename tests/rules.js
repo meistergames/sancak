@@ -256,6 +256,9 @@ console.log('✓ senaryo seçenekleri');
   r = duel('zirh', 'def', { era: 2 }); const c1 = E.airDmg(r.g, r.me); r.G0.skill = null; assert(c1 <= E.airDmg(r.g, r.me) * 0.55, 'zırh hava');
   r = duel('istihbarat', 'def'); const foeF = r.en.f; r.g.factions[foeF].gold = 999; assert(!E.assnInfo(r.g, foeF, r.me.id).ok, 'suikast yapılamaz');
   const ct = r.g.cells.find(x => x.t === 3 && x.f === foeF), s1 = E.spyInfo(r.g, P, ct.i, 'incite').chance; r.G0.unit = 0; assert(s1 > E.spyInfo(r.g, P, ct.i, 'incite').chance, 'casus şansı');
+  r = duel('islik', 'atk', { type: 'okcu' }); { const ally = { id: 990, f: P, type: 'kilic', c: r.g.cells[r.en.c].nb.find(j => r.g.cells[j].t === 1 && !r.g.units.some(u => u.c === j)), hp: 100, lvl: 1, kills: 0, mp: 1, acted: false, emb: 0, gen: 0 }; r.g.units.push(ally);
+    E.attack(r.g, r.me, r.en, null); assert(E.marked(r.g, ally, r.en) && !E.marked(r.g, r.me, r.en), 'ıslıklı ok işareti'); const m1 = E.predict(r.g, ally, r.en).dmg; r.g.turn++; assert(m1 > E.predict(r.g, ally, r.en).dmg * 1.1, 'işaret yalnız o tur'); }
+  r = duel('plevne', 'def'); assert(r.w.back === r.wo.back, 'açık arazide Plevne yok'); r.g.cells[r.me.c].t = 3; r.g.cells[r.me.c].lv = 1; { const b1 = E.predict(r.g, r.en, r.me).back; r.G0.skill = null; assert(Math.abs(b1 / E.predict(r.g, r.en, r.me).back - 2) < 0.01, 'Plevne iki kat karşılık'); }
   const heal = sk => { const g = E.newGame({ era: 0, level: 0, player: gens && fresh().factions[P].id, generals: [E.LEGENDS.find(l => l.id === 'selahaddin')], seed: 3 }), p = g.player, G0 = g.factions[p].generals[0]; G0.skill = sk;
     const u = g.units.find(x => x.f === p && g.cells[x.c].t === 3); u.hp = 30; u.gen = G0.id; G0.unit = u.id; g.units = [u]; g.cur = p; let n = 0; do { E.endTurn(g); } while (g.cur !== p && n++ < 20); return u.hp; };
   assert(heal('sifa') === heal(null) + 25, 'şifa kendi şehrinde de fazladan iyileştirmeli');

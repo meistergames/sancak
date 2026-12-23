@@ -14,7 +14,7 @@ but must stay simple on a phone (no nested menus) and must never be pay-to-win (
 - `tools/build.py` inlines everything into `web/index.html` (+ PWA files from `public/`). `web/` and `dist/` are build output (gitignored).
 - Countries are real historical states per map and era (owner's decision): name + flag in `NAT` (art.js), keyed by map name; colours stay the gameplay identity (territory tint, uniforms). Generals keep invented names.
   Exception (owner's decision): `LEGENDS` in engine.js are famous historical commanders (Selahaddin, Cengiz, Napolyon, Fatih,
-  Barbaros, Hannibal, İskender, Timur), unlocked by earned achievements and usable in every era. Atatürk is deliberately excluded.
+  Barbaros, Hannibal, İskender, Timur, Mete, Gazi Osman Paşa), unlocked by earned achievements and usable in every era. Atatürk is deliberately excluded.
 - Each of the 12 normal generals has its own skill (`SKILLS`, checked in tests/rules.js); enemy generals have none.
 - Max 4 generals per battle (player chooses in setup); legends rest 5 turns when wounded, normal generals 3.
 

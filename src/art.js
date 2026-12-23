@@ -676,7 +676,7 @@ var ART = (function () {
       '<path d="M36 50q2 9 8 13M64 50q-2 9-8 13" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="2"/>' +
       // yüz hacmi: sağ yan gölge, yanak rengi, burun ve alın ışığı, göz çukuru
       '<g clip-path="url(#' + id + 'q)"><rect x="33" y="22" width="34" height="48" fill="url(#' + id + 'f)"/><ellipse cx="40" cy="53" rx="6" ry="4.500" fill="url(#' + id + 'c)"/><ellipse cx="60" cy="53" rx="6" ry="4.500" fill="url(#' + id + 'c)"/><ellipse cx="41.500" cy="45" rx="5.500" ry="3.600" fill="#2a1210" opacity=".22"/><ellipse cx="58.500" cy="45" rx="5.500" ry="3.600" fill="#2a1210" opacity=".28"/><path d="M48.400 43l-1 9q1.400 2 2.600 1.400l.4-10z" fill="#fff" opacity=".22"/><path d="M52 44l2.600 9.500-3.400 1.600z" fill="#2a1210" opacity=".26"/><ellipse cx="44" cy="34" rx="7" ry="4" fill="#fff" opacity=".14"/></g>';
-    if (['helm', 'hood', 'helmetm', 'pilot', 'sarik', 'kavuk', 'mighfer', 'tolga', 'kurk'].indexOf(L.hat) < 0) s += '<path d="M34 42q-2-16 16-17 18 1 16 17-3-8-5-9-11 3-22 0-3 1-5 9z" fill="url(#' + id + 'h)"/>';
+    if (['helm', 'hood', 'helmetm', 'pilot', 'bork', 'fes', 'sarik', 'kavuk', 'mighfer', 'tolga', 'kurk'].indexOf(L.hat) < 0) s += '<path d="M34 42q-2-16 16-17 18 1 16 17-3-8-5-9-11 3-22 0-3 1-5 9z" fill="url(#' + id + 'h)"/>';
     // kaşlar, gözler
     s += '<path d="M37 41.5l9 1.6M63 41.5l-9 1.6" stroke="' + hairD + '" stroke-width="2.6" stroke-linecap="round"/>' +
       '<path d="M38 44.5q4-1.5 7 .5M62 44.5q-4-1.5-7 .5" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1"/>' +
@@ -712,6 +712,10 @@ var ART = (function () {
       '<path d="M45 11q5-6 10 0v6h-10z" fill="#9c1f2a"/><path d="M50 8v-5" stroke="#e3c25c" stroke-width="1.6"/>';
     if (h === 'kurk') s += '<path d="M29 40q-2-24 21-24 23 0 21 24-21-6-42 0z" fill="#7a2a1e"/><path d="M27 41q23-9 46 0v6q-23-8-46 0z" fill="#b08a5a" stroke="#6b5232" stroke-width=".8"/><path d="M30 41l2-3M36 39l1-3M43 38v-3M50 37v-3M57 38v-3M64 39l-1-3M70 41l-2-3" stroke="#6b5232" stroke-width="1"/>' +
       '<path d="M27 43q-3 8 0 18l5-2q-2-8 0-15zM73 43q3 8 0 18l-5-2q2-8 0-15z" fill="#b08a5a"/><path d="M50 16v-6" stroke="#e3c25c" stroke-width="2"/><circle cx="50" cy="9" r="2.2" fill="#e3c25c"/>';
+    if (h === 'bork') s += '<path d="M31 40q4-10 9-19 5-13 14-15 3 4 1 9 8 9 14 25-19-6-38 0z" fill="#efe6d2" stroke="#8f8468" stroke-width="1"/><path d="M42 24q4-9 11-14M58 22q3 6 6 14" fill="none" stroke="#cbbf9f" stroke-width="1.4"/>' +
+      '<path d="M28 42q22-9 44 0v5q-22-8-44 0z" fill="#6d5138" stroke="#3d2c1c" stroke-width=".8"/><path d="M50 27l5 6-5 6-5-6z" fill="#e3c25c" stroke="#7a5a12" stroke-width=".8"/>';
+    if (h === 'fes') s += '<path d="M33 38l3-24q14-5 28 0l3 24q-17-6-34 0z" fill="#a5202b" stroke="#5a0f16" stroke-width="1"/><path d="M36 14q14 5 28 0-14-5-28 0z" fill="#c23440"/>' +
+      '<path d="M50 14q12 0 16 5l1 13" fill="none" stroke="#17130f" stroke-width="1.6"/><path d="M65 31h4l1 8h-6z" fill="#17130f"/>';
     if (h === 'mighfer') s += '<path d="M31 46q-2-28 19-28 21 0 19 28l-6-3q-1-8-13-9-12 1-13 9z" fill="#c9a24a" stroke="#6b4f12" stroke-width="1"/>' +
       '<path d="M33 46l4 14 4-1-2-13zM67 46l-4 14-4-1 2-13z" fill="#c9a24a" stroke="#6b4f12" stroke-width=".8"/>' +
       '<path d="M30 22q20-22 40 0-6 2-20-4-14 6-20 4z" fill="#b2392f"/><path d="M50 18q-1-8 0-12" stroke="#b2392f" stroke-width="5" stroke-linecap="round"/>';
