@@ -90,31 +90,28 @@ function hexPath(c, x, y, r) {
 }
 /* ---------------- ANA SAYFA ---------------- */
 (function () { var bg = document.getElementById('bgScene'); if (bg) bg.innerHTML = ART.scene(); })();
-var heroAnim = null;
 function renderHome() {
   var el = $('#scr-home .wrap');
   var slots = loadSlots(), g = null;
   ART.setMapStyle(null);
   el.innerHTML =
-    '<div class="topbar"><span></span>' + medalsPill() + '</div>' +
-    '<div class="hero"><div class="hscene">' + ART.scene().replace('xMidYMid slice', 'xMidYMax slice') + '</div><canvas id="heroCv" class="heromap"></canvas><div class="title"><h1>Sancak</h1></div></div>' +
+    '<div class="hero"><canvas id="heroCv"></canvas><div class="hpill">' + medalsPill() + '</div><h1>Sancak</h1><div class="harmy">' +
+    [['okcu', 0], ['atli', 0], ['okcu', 1], ['atli', 2]].map(function (x) { return ART.figInline(x[0], '#b3342b', x[1]); }).join('') + '</div></div>' +
     slots.map(function (g, si) {
       if (!g) return '';
       ART.setMapStyle(MAPS[g.mapIdx]);
-      return '<div class="resume"><button class="rgo" data-slot="' + si + '"><span>' + ART.flag(g.factions[g.player].id) + '</span><span style="min-width:0;flex:1"><b>' + MAPS[g.mapIdx].name + '</b><br><span class="muted">' + ERAS[g.era].name + ' · Tur ' + g.turn + ' · ' + fname(g.factions[g.player].id, g.era, g.mapIdx) + '</span></span><span class="go">▶</span></button>' +
+      return '<div class="resume"><button class="rgo" data-slot="' + si + '"><span>' + ART.flag(g.factions[g.player].id) + '</span><span style="min-width:0;flex:1"><b>' + MAPS[g.mapIdx].name + '</b><span class="muted">Tur ' + g.turn + ' · ' + fname(g.factions[g.player].id, g.era, g.mapIdx) + '</span></span><span class="go">Devam ›</span></button>' +
         '<button class="rdel" data-del="' + si + '" aria-label="Kaydı sil">✕</button></div>';
     }).join('') + (ART.setMapStyle(null) || '') +
-    '<div class="eyebrow">Çağ seç</div>' +
-    '<div class="eras">' + ERAS.map(function (E, i) {
+        '<div class="eras">' + ERAS.map(function (E, i) {
       var st = eraStars(i), max = Math.max(1, levelsOf(i).length * 3);
-      return '<button class="era' + (E.ready ? '' : ' soon') + '" data-era="' + i + '"><div><div class="nm">' + E.name + '</div><div class="yr">' + E.years + '</div></div>' +
-        '<div class="units">' + E.land.concat('ozel').map(function (u) { return '<span class="uchip">' + (E.ready ? ART.figInline(u, '#8a7c63', i) : '<span class="q">?</span>') + '</span>'; }).join('') + '</div>' +
-        '<p class="bl">' + E.blurb + '</p>' +
-        (E.ready ? '<div class="prog"><div class="bar"><i style="width:' + Math.round(st / max * 100) + '%"></i></div><span class="stars">★ ' + st + ' / ' + max + '</span></div>' : '<div class="prog"><span class="soonb">Yakında</span></div>') + '</button>';
+      var won = levelsOf(i).filter(function (L, l) { return save.stars[i + '-' + l] > 0; }).length;
+      return '<button class="era e' + i + '" data-era="' + i + '"><div class="etx"><div class="nm">' + E.name + '</div><div class="yr">' + E.years + '</div>' +
+        '<div class="eprog"><div class="bar"><i style="width:' + Math.round(st / max * 100) + '%"></i></div></div><div class="est"><span>★ ' + st + '/' + max + '</span><span>' + I.flag + won + '/' + levelsOf(i).length + '</span></div></div>' +
+        '<div class="earmy">' + ['kilic', 'ozel', 'atli'].map(function (u) { return ART.figInline(u, ['#3c6fb4', '#3f8f4a', '#b3342b'][i], i); }).join('') + '</div></button>';
     }).join('') + '</div>';
   el.querySelectorAll('.era').forEach(function (b) { b.onclick = function () {
     var e = +b.dataset.era;
-    if (!ERAS[e].ready) { toast(ERAS[e].name + ' yakında geliyor. Önce Orta Çağ dengesini oturtalım.'); return; }
     SFX.tap(); openEra(e);
   }; });
   el.querySelectorAll('[data-slot]').forEach(function (b) { b.onclick = function () { SFX.tap(); var si = +b.dataset.slot; resumeGame(load(slotKey(si)), si); }; });
@@ -124,27 +121,7 @@ function renderHome() {
   }; });
   startHero();
 }
-function startHero() {
-  var cv = $('#heroCv'); if (!cv) return;
-  var M = MAPS[1], owners = M.cells.map(function (h) { return h[2] ? h[3] : null; });
-  var R = rng(42), last = 0;
-  var land = M.cells.map(function (h, i) { return h[2] ? i : -1; }).filter(function (i) { return i >= 0; });
-  var by = {}; M.cells.forEach(function (h, i) { by[h[0] + ',' + h[1]] = i; });
-  if (heroAnim) cancelAnimationFrame(heroAnim);
-  function frame(now) {
-    if (!document.body.contains(cv) || cur !== 'home') { heroAnim = null; return; }
-    if (now - last > 320) {
-      last = now;
-      var i = land[Math.floor(R() * land.length)], h = M.cells[i];
-      var nb = neighOff(h[0], h[1]).map(function (d) { return by[(h[0] + d[0]) + ',' + (h[1] + d[1])]; }).filter(function (j) { return j !== undefined && M.cells[j][2] && owners[j] !== owners[i]; });
-      if (nb.length) owners[i] = owners[nb[Math.floor(R() * nb.length)]];
-      drawMini(cv, 1, owners);
-    }
-    heroAnim = requestAnimationFrame(frame);
-  }
-  drawMini(cv, 1, owners);
-  heroAnim = requestAnimationFrame(frame);
-}
+function startHero() { var cv = $('#heroCv'); if (cv) drawMini(cv, 2); }
 
 /* ---------------- ÇAĞ / SEFERLER ---------------- */
 var curEra = 0;
@@ -154,21 +131,26 @@ function openEra(e) {
   var el = $('#scr-era .wrap');
   el.innerHTML = '<div class="topbar"><button class="back" id="eraBack" aria-label="Geri">' + I.back + '</button>' +
     '<div style="flex:1;min-width:0"><div class="eyebrow">' + E.years + '</div><h2>' + E.name + '</h2></div>' + medalsPill() + '</div>' +
-    '<div class="tri3">' + E.land.map(function (t) {
-      var T = UT[t];
-      return '<div class="tcard"><div class="tfig">' + ART.figInline(t, '#3c6fb4', e) + '</div><div class="tn">' + T.name + '</div><div class="tb">→ ' + UT[T.beats].name + '’yı yener</div>' +
-        '<div class="tst"><span>' + I.sword + T.atk + '</span><span>' + I.shield + T.def + '</span><span>' + I.boot + T.mv + '</span></div></div>';
-    }).join('') + '</div>' +
-    '<div class="tcard spcard"><div class="tfig">' + ART.figInline('ozel', '#3c6fb4', e) + '</div><div><div class="tn">' + UT.ozel.name + '</div><p>' + UT.ozel.desc + ' En fazla ' + UT.ozel.max + ' tane.</p></div></div>' +
+    '<div class="tri4">' + E.land.concat('ozel').map(function (t) {
+      return '<button class="tcard" data-ut="' + t + '"><div class="tfig">' + ART.figInline(t, '#3c6fb4', e) + '</div><div class="tn">' + UT[t].name + '</div></button>';
+    }).join('') + '</div><div class="uinfo" id="uInfo"></div>' +
     '<div class="eyebrow">Seferler</div><div class="levels">' + levelsOf(e).map(function (L, l) {
       var M = MAPS[L.map], st = save.stars[e + '-' + l] || 0, un = levelUnlocked(e, l);
       var nc = M.cells.filter(function (c) { return c[2] === 3; }).length, nk = M.cells.filter(function (c) { return c[2] === 4; }).length;
       return '<button class="lvl' + (un ? '' : ' locked') + (L.bonus ? ' bonus' : '') + '" data-l="' + l + '"><canvas></canvas><div>' + (L.bonus ? '<div class="bonusb">BONUS SEFER</div>' : '') + '<div class="nm">' + M.name + '</div>' +
-        '<div class="meta">' + M.factions.length + ' ülke · ' + nc + ' şehir · ' + nk + ' kale' + (M.navy ? ' · deniz' : '') + '</div>' +
-        '<div class="meta">★★★ ' + L.par + ' turda · sınır ' + L.limit + ' tur</div></div>' +
-        (un ? '<div class="st">' + [1, 2, 3].map(function (k) { return k <= st ? '<b>★</b>' : '★'; }).join('') + '</div>' : I.lock) + '</button>';
+        '<div class="meta"><span>' + I.flag + M.factions.length + '</span><span>' + I.city + nc + '</span><span>' + I.castle + nk + '</span>' + (M.navy ? '<span>' + I.anchor + '</span>' : '') + '</div>' +
+        '<div class="st">' + (un ? [1, 2, 3].map(function (k) { return k <= st ? '<b>★</b>' : '★'; }).join('') : L.bonus ? 'Bütün seferleri kazan' : 'Önceki seferi kazan') + '</div></div>' +
+        (un ? '<span class="chev' + (st ? '' : ' new') + '">' + (st ? '›' : 'Oyna') + '</span>' : I.lock) + '</button>';
     }).join('') + '</div>';
   $('#eraBack').onclick = function () { SFX.tap(); show('home'); };
+  // birliğe dokununca değerleri ve kimi yendiği yazar
+  var pick = function (t) {
+    var T = UT[t]; setEra(e);
+    el.querySelectorAll('[data-ut]').forEach(function (b) { b.classList.toggle('on', b.dataset.ut === t); });
+    $('#uInfo').innerHTML = '<div class="tst"><span>' + I.sword + T.atk + '</span><span>' + I.shield + T.def + '</span><span>' + I.boot + T.mv + '</span><span>' + I.coin + T.cost.g + '</span>' + (T.cost.i ? '<span>' + I.iron + T.cost.i + '</span>' : '') + (T.beats ? '<em>' + UT[T.beats].name + ' ×1,5</em>' : '') + '</div><p>' + T.desc + '</p>';
+  };
+  el.querySelectorAll('[data-ut]').forEach(function (b) { b.onclick = function () { SFX.tap(); pick(b.dataset.ut); }; });
+  pick(E.land[0]);
   el.querySelectorAll('.lvl[data-l]').forEach(function (b) {
     drawMini(b.querySelector('canvas'), levelsOf(e)[+b.dataset.l].map);
     b.onclick = function () {
@@ -251,6 +233,15 @@ function upEffect(u, lv) {
   if (u.id === 'diplomat') return 'Teklifler daha kolay kabul edilir, yakalanınca öfke ' + lv + ' tur kısa';
   return '';
 }
+var HQ_NAME = { kilic: 'Yaya', okcu: 'Menzilli', atli: 'Atlı', kadirga: 'Donanma', kule: 'Kuleler', hazine: 'Hazine', tarim: 'Tarım', baslangic: 'Savaş sandığı', casus: 'Casuslar', suikast: 'Suikastçılar', diplomat: 'Diplomatlar' };
+function hqShort(u, lv) { // [ne, değer]
+  if (u.kind === 'unit') return ['Saldırı, savunma', '%' + Math.round(u.per * 100 * lv)];
+  if (u.id === 'hazine') return ['Altın geliri', '%' + Math.round(u.per * 100 * lv)];
+  if (u.id === 'tarim') return ['Tarla başına gıda', '' + lv];
+  if (u.id === 'baslangic') return ['Başlangıç altını', '' + u.per * lv];
+  if (u.id === 'diplomat') return ['İkna gücü', '' + lv];
+  return ['Başarı şansı', '%' + Math.round(u.per * 100 * lv)];
+}
 function renderHQ() {
   var el = $('#scr-hq .wrap');
   function card(u) {
@@ -258,17 +249,17 @@ function renderHQ() {
     var pips = ''; for (var i = 0; i < u.max; i++) pips += '<i class="' + (i < lv ? 'on' : '') + '"></i>';
     var art = u.kind === 'unit' ? '<span class="hqfig">' + ART.figInline(u.id === 'kule' ? 'kule' : u.id, '#3c6fb4') + '</span>' :
       '<span class="hqfig ico">' + (u.id === 'hazine' ? I.coin : u.id === 'tarim' ? I.food : u.id === 'casus' ? I.spy : u.id === 'suikast' ? I.dagger : u.id === 'diplomat' ? I.handshake : I.medal) + '</span>';
-    return '<div class="hq">' + art + '<div class="hqm"><b>' + u.name + '</b><span class="pips">' + pips + '</span>' +
-      '<span class="muted">' + (lv ? 'Şimdi: ' + upEffect(u, lv) : 'Henüz geliştirilmedi') + '</span>' +
-      (max ? '<span class="good">En üst seviye</span>' : '<span class="nx">Sonraki: ' + upEffect(u, lv + 1) + '</span>') + '</div>' +
-      (max ? '' : '<button class="btn small" data-hq="' + u.id + '"' + (save.medals < cost ? ' disabled' : '') + '>' + I.medal + cost + '</button>') + '</div>';
+    var now = hqShort(u, lv), nx = hqShort(u, lv + 1);
+    return '<div class="hq' + (max ? ' max' : '') + '"><div class="hqt">' + art + '<div><b>' + HQ_NAME[u.id] + '</b><span class="pips">' + pips + '</span></div></div>' +
+      '<div class="hqe"><span>' + now[0] + '</span><strong>' + (lv ? '+' + now[1] : '') + (max ? '' : '<i>' + (lv ? ' → ' : '') + '+' + nx[1] + '</i>') + '</strong></div>' +
+      (max ? '<span class="hqmax">✓ En üst seviye</span>' : '<button class="btn small" data-hq="' + u.id + '"' + (save.medals < cost ? ' disabled' : '') + '>' + I.medal + cost + '</button>') + '</div>';
   }
   el.innerHTML = '<div class="topbar"><h2>Karargâh</h2>' + medalsPill() + '</div>' +
-    '<p class="muted">Seferlerden kazandığın madalyalarla ordunu kalıcı olarak geliştir. Geliştirmeler sadece senin birliklerine işler; rakip krallıklar bunları kullanmaz.</p>' +
+    '<p class="muted lead">Kalıcı geliştirmeler, yalnız senin orduna işler.</p>' +
     '<div class="eyebrow">Birlikler</div><div class="hqs">' + UPGRADES.filter(function (u) { return u.kind === 'unit'; }).map(card).join('') + '</div>' +
     '<div class="eyebrow">Hazine ve erzak</div><div class="hqs">' + UPGRADES.filter(function (u) { return u.kind === 'eco'; }).map(card).join('') + '</div>' +
-    '<div class="eyebrow">Casus, suikastçı ve diplomat</div><div class="hqs">' + UPGRADES.filter(function (u) { return u.kind === 'covert'; }).map(card).join('') + '</div>' +
-    '<div class="card"><h3>Madalya nasıl kazanılır?</h3><p class="muted">Zafer: 20 + yıldız başına 10 + seferin zorluğu. Bir seferde ilk kez aldığın her yıldız için +10. Yenilgide bile 10 madalya. Generallerini Generaller sekmesinden madalyayla eğitebilirsin.</p></div>';
+    '<div class="eyebrow">Gizli işler ve diplomasi</div><div class="hqs">' + UPGRADES.filter(function (u) { return u.kind === 'covert'; }).map(card).join('') + '</div>' +
+    '<details class="gd"><summary><span class="gi">' + I.medal + '</span>Madalya nasıl kazanılır</summary><div class="gb"><p>Zafer: 20 + yıldız başına 10 + seferin zorluğu. Bir seferde ilk kez aldığın her yıldız için +10. Yenilgide bile 10 madalya. Generallerini Generaller sekmesinden madalyayla eğitebilirsin.</p></div></details>';
   el.querySelectorAll('[data-hq]').forEach(function (b) { b.onclick = function () {
     var u = UPGRADES.filter(function (x) { return x.id === b.dataset.hq; })[0], lv = upLv(u.id);
     if (lv >= u.max || save.medals < u.cost[lv]) return;
@@ -285,55 +276,44 @@ function specName(sp, era) {
   if (sp === 'kale') return 'Şehir ve kale';
   return ((UT_ERA[era] || {})[sp] || {}).name || (UT_BASE[sp] || {}).name || '—';
 }
-function genBonusText(g, r, era) {
-  var gg = { rank: r }, a = Math.round((genMul(gg) - 1) * 100), b = Math.round((specMul(gg) - 1) * 100);
-  var s = 'Atandığı birliğin saldırı ve savunması +%' + a + ', her tur +10 iyileşme';
-  if (UT[g.spec]) s += '; ' + specName(g.spec, era == null ? g.era : era) + ' birliğinde ek +%' + b;
-  else if (g.spec === 'kale') s += '; şehir ve kalede ek +%' + b;
-  else s += '; kendi birlik türünde ek +%' + b;
-  return s;
+
+var genSel = null;
+function gdTile(id, por, name, sub, locked, leg) {
+  return '<button class="gt show' + (genSel === id ? ' on' : '') + (locked ? ' lock' : '') + (leg ? ' leg' : '') + '" data-gd="' + id + '"><span class="gp">' + por + (locked ? '<i class="lk">' + I.lock + '</i>' : '') + '</span><span class="gn">' + name + '</span><span class="gs">' + sub + '</span></button>';
 }
-function legendsHTML() {
-  var n = LEGENDS.filter(function (L) { return legUnlocked(L.id); }).length;
-  return '<div class="eyebrow" style="margin-top:14px">Efsaneler · ' + n + '/' + LEGENDS.length + '</div>' +
-    '<p class="muted">Tarihin büyük komutanları. Bir başarıyla sürpriz olarak katılırlar; her çağda ve her haritada savaşırlar. Bir sefere en fazla ' + MAX_GENS + ' general katılır.</p>' +
-    '<div class="gens">' + LEGENDS.map(function (L) {
-      var un = legUnlocked(L.id), pr = legProgress(L), pct = Math.round(pr / L.goal.n * 100);
-      return '<div class="gen leg' + (un ? '' : ' locked') + '"><div class="por">' + ART.portrait({ look: L.look, spec: ROLE_TYPE[L.role][0] }, 0) + '</div><div style="min-width:0">' +
-        '<div class="nm">' + (un ? L.name : '???') + '</div><div class="ep">' + (un ? L.epithet : 'Bilinmeyen bir efsane') + '</div>' +
-        '<div class="rk"><span>Efsane</span></div></div>' +
-        '<div class="info">' + (un ? '<div class="specrow"><span class="spec" style="--sc:' + ART.specInfo(ROLE_TYPE[L.role][0]).col + '"><svg viewBox="0 0 24 24">' + ART.specInfo(ROLE_TYPE[L.role][0]).icon + '</svg>' + { yaya: 'Yaya', atli: 'Atlı', menzil: 'Menzilli', deniz: 'Donanma', kale: 'Şehir ve kale' }[L.role] + ' uzmanı</span></div><div><span class="k">Yetenek</span><b>' + SKILLS[L.skill].name + '</b>: ' + SKILLS[L.skill].desc + '</div>' +
-          '<div><span class="k">Güç</span>En yüksek rütbe: saldırı ve savunma +%' + Math.round((genMul({ rank: 5 }) - 1) * 100) + ', uzmanlıkta ek +%' + Math.round((specMul({ rank: 5 }) - 1) * 100) + '</div>' +
-          '<div><span class="k">Yara</span>Birliği yok olursa 5 tur dinlenir</div>'
-          : '<div class="xp"><div class="bar"><i style="width:' + pct + '%"></i></div><span>' + L.hint + (L.goal.n > 1 ? ' (' + pr + '/' + L.goal.n + ')' : '') + '</span></div>') +
-        '</div></div>';
-    }).join('') + '</div>';
+function specChip(sp, name) { var i = ART.specInfo(sp); return '<span class="spec" style="--sc:' + i.col + '"><svg viewBox="0 0 24 24">' + i.icon + '</svg>' + name + '</span>'; }
+function legendDetail(L) {
+  var un = legUnlocked(L.id), pr = legProgress(L), t = ROLE_TYPE[L.role][0];
+  return '<div class="gen leg' + (un ? '' : ' locked') + '"><div class="por">' + ART.portrait({ look: L.look, spec: t }, 0) + '</div><div style="min-width:0">' +
+    '<div class="nm">' + (un ? L.name : '???') + '</div><div class="ep">' + (un ? L.epithet : 'Bilinmeyen bir efsane') + '</div>' +
+    (un ? specChip(t, { yaya: 'Yaya', atli: 'Atlı', menzil: 'Menzilli', deniz: 'Donanma', kale: 'Şehir ve kale' }[L.role] + ' uzmanı') : '') + '</div><div class="info">' +
+    (un ? '<div><b>' + SKILLS[L.skill].name + '</b>: ' + SKILLS[L.skill].desc + '</div><div class="muted">Saldırı, savunma +%' + Math.round((genMul({ rank: 5 }) - 1) * 100) + ' · uzmanlıkta ek +%' + Math.round((specMul({ rank: 5 }) - 1) * 100) + ' · her çağda</div>'
+      : '<div>' + L.hint + '</div><div class="xp"><div class="bar"><i style="width:' + Math.round(pr / L.goal.n * 100) + '%"></i></div><span>' + pr + ' / ' + L.goal.n + '</span></div>') + '</div></div>';
+}
+function generalDetail(g) {
+  var E = ERAS[g.era], un = genUnlocked(g), xp = genXP(g.id), r = rankOf(xp), next = RANK_XP[r] || null, prev = RANK_XP[r - 1], gg = { rank: r };
+  return '<div class="gen' + (un ? '' : ' locked') + '"><div class="por">' + ART.portrait(g, g.era) + '</div><div style="min-width:0">' +
+    '<div class="nm">' + g.name + '</div><div class="rk"><span>' + E.ranks[r - 1] + '</span><span class="ins">' + insignia(r) + '</span></div>' + specChip(g.spec, specName(g.spec, g.era) + ' uzmanı') + '</div>' +
+    '<div class="info"><div><b>' + SKILLS[g.skill].name + '</b>: ' + SKILLS[g.skill].desc + '</div>' +
+    '<div class="muted">Saldırı, savunma +%' + Math.round((genMul(gg) - 1) * 100) + ' · uzmanlıkta ek +%' + Math.round((specMul(gg) - 1) * 100) + '</div>' +
+    (un ? '<div class="xp"><div class="bar"><i style="width:' + (next ? Math.round((xp - prev) / (next - prev) * 100) : 100) + '%"></i></div><span>' + (next ? xp + ' / ' + next + ' TP' : 'En yüksek rütbe') + '</span></div>' +
+      (next ? '<button class="btn small' + (save.medals < 25 ? ' ghost' : '') + '" data-train="' + g.id + '"' + (save.medals < 25 ? ' disabled' : '') + '>Eğit +50 TP ' + I.medal.replace('<svg', '<svg width="18" height="18"') + '25</button>' : '')
+      : '<div class="xp">' + I.lock + '<span>' + E.name + ' seferlerinde ★ ' + g.unlock + ' topla (şu an ' + eraStars(g.era) + ')</span></div>') + '</div></div>';
 }
 function renderGenerals() {
   var el = $('#scr-gen .wrap'), E = ERAS[genEra];
+  var gens = GENERALS.filter(function (g) { return g.era === genEra; }), n = LEGENDS.filter(function (L) { return legUnlocked(L.id); }).length;
+  var leg = LEGENDS.filter(function (L) { return L.id === genSel; })[0], gen = gens.filter(function (g) { return g.id === genSel; })[0];
+  if (!leg && !gen) { gen = gens[0]; genSel = gen.id; }
   el.innerHTML = '<div class="topbar"><h2>Generaller</h2>' + medalsPill() + '</div>' +
-    '<p class="muted">Generalini savaşta bir birliğe ata. Her generalin genel bir bonusu, kendi birlik türünde ek bonusu ve bir yeteneği var. Birliği yok olursa general 3 tur yaralı kalır, efsaneler 5 tur.</p>' +
+    (leg ? legendDetail(leg) : generalDetail(gen)) +
     '<div class="tabs">' + ERAS.map(function (x, i) { return '<button data-e="' + i + '" class="' + (i === genEra ? 'on' : '') + '">' + x.name + '</button>'; }).join('') + '</div>' +
-    (E.ready ? '' : '<div class="card"><p class="muted">' + E.name + ' yakında. Generaller hazır, birlikler geliyor.</p></div>') +
-    '<div class="gens">' + GENERALS.filter(function (g) { return g.era === genEra; }).map(function (g) {
-      var un = genUnlocked(g) && E.ready, xp = genXP(g.id), r = rankOf(xp);
-      var next = RANK_XP[r] || null, prev = RANK_XP[r - 1];
-      var pct = next ? Math.round((xp - prev) / (next - prev) * 100) : 100;
-      var sp = specName(g.spec, g.era);
-      return '<div class="gen' + (un ? '' : ' locked') + '"><div class="por">' + ART.portrait(g, g.era) + '</div><div style="min-width:0">' +
-        '<div class="nm">' + g.name + '</div><div class="ep">' + g.epithet + '</div>' +
-        '<div class="rk"><span>' + E.ranks[r - 1] + '</span><span class="ins">' + insignia(r) + '</span></div></div>' +
-        '<div class="info"><div class="specrow"><span class="spec" style="--sc:' + ART.specInfo(g.spec).col + '"><svg viewBox="0 0 24 24">' + ART.specInfo(g.spec).icon + '</svg>' + sp + ' uzmanı</span></div>' +
-        '<div><span class="k">Bonus</span>' + genBonusText(g, r) + '</div>' +
-        '<div><span class="k">Yetenek</span><b>' + SKILLS[g.skill].name + '</b>: ' + SKILLS[g.skill].desc + '</div>' +
-        (un ? '<div class="xp"><div class="bar"><i style="width:' + pct + '%"></i></div><span>' + (next ? xp + ' / ' + next + ' TP' : 'En yüksek rütbe') + '</span></div>' +
-          (next ? '<div class="row"><button class="btn small ghost" data-train="' + g.id + '"' + (save.medals < 25 ? ' disabled' : '') + '>' + I.medal.replace('<svg', '<svg width="18" height="18"') + ' 25 madalya ile eğit (+50 TP)</button></div>' : '')
-          : (E.ready ? '<div class="xp">' + I.lock + '<span>' + E.name + ' seferlerinde toplam ★ ' + g.unlock + ' yıldıza ulaşınca açılır (şu an ' + eraStars(g.era) + ')</span></div>' : '')) +
-        '</div></div>';
-    }).join('') + '</div>' + legendsHTML() +
-    '<div class="card"><h3>Rütbeler</h3><p class="muted">' + E.ranks.map(function (n, i) { return n + ' (' + RANK_XP[i] + ' TP)'; }).join(' → ') + '</p>' +
-    '<p class="muted">Savaşta her saldırı 5 TP, her yok edilen düşman 15 TP getirir. Zaferde savaşan her general +40 TP alır.</p></div>';
-  el.querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () { SFX.tap(); genEra = +b.dataset.e; renderGenerals(); }; });
+    '<div class="gtiles">' + gens.map(function (g) { var un = genUnlocked(g); return gdTile(g.id, ART.portrait(g, g.era), g.name, un ? '★'.repeat(rankOf(genXP(g.id))) : '★ ' + g.unlock, !un); }).join('') + '</div>' +
+    '<div class="eyebrow">Efsaneler ' + n + '/' + LEGENDS.length + '</div>' +
+    '<div class="gtiles">' + LEGENDS.map(function (L) { var un = legUnlocked(L.id); return gdTile(L.id, ART.portrait({ look: L.look, spec: ROLE_TYPE[L.role][0] }, 0), un ? L.name : '???', un ? 'Efsane' : legProgress(L) + '/' + L.goal.n, !un, true); }).join('') + '</div>' +
+    '<details class="gd"><summary><span class="gi">' + I.medal + '</span>Rütbe ve tecrübe</summary><div class="gb"><ul><li>Savaşta generali bir birliğe ata. Bir sefere en fazla ' + MAX_GENS + ' general katılır.</li><li>Saldırı 5 TP, yok edilen düşman 15 TP, zafer 40 TP.</li><li>' + E.ranks.map(function (n, i) { return n + ' ' + RANK_XP[i]; }).join(' → ') + ' TP</li><li>Birliği yok olan general 3 tur, efsane 5 tur dinlenir.</li></ul></div></details>';
+  el.querySelectorAll('[data-gd]').forEach(function (b) { b.onclick = function () { SFX.tap(); genSel = b.dataset.gd; var sc = $('#scr-gen').scrollTop; renderGenerals(); $('#scr-gen').scrollTop = Math.min(sc, 0); }; });
+  el.querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () { SFX.tap(); genEra = +b.dataset.e; genSel = null; renderGenerals(); }; });
   el.querySelectorAll('[data-train]').forEach(function (b) { b.onclick = function () {
     if (save.medals < 25) return;
     var id = b.dataset.train, r0 = rankOf(genXP(id));
@@ -364,11 +344,11 @@ function renderHelp() {
 }
 function renderSettings() {
   $('#scr-set .wrap').innerHTML = '<div class="topbar"><h2>Ayarlar</h2></div>' +
-    '<div class="card"><div class="setrow"><div><h3>Ses efektleri</h3><p class="muted">Yürüyüş, nal, kılıç, ok, top, boru</p></div><button class="switch' + (save.sound ? ' on' : '') + '" id="swSound" aria-label="Ses efektleri"></button></div>' +
-    '<div class="setrow"><div><h3>Müzik</h3><p class="muted">Sakin ud ve ney, parçalar arasında sessizlik</p></div><button class="switch' + (save.music ? ' on' : '') + '" id="swMusic" aria-label="Müzik"></button></div></div>' +
-    '<div class="card"><div class="setrow"><div><h3>Oynayarak öğren</h3><p class="muted">Birkaç turluk kısa başlangıç</p></div><button class="btn small ghost" id="tutAgain">Başla</button></div></div>' +
-    '<div class="card"><h3>İlerlemeyi sil</h3><p class="muted">Yıldızlar, madalyalar, general rütbeleri ve yarım kalan sefer silinir.</p><div class="row" id="resetRow"><button class="btn small ghost" id="resetBtn">İlerlemeyi sil</button></div></div>' +
-    '<p class="muted" style="text-align:center">Sancak · sürüm 0.8 · Harita verisi: Natural Earth (kamu malı)</p>';
+    '<div class="card"><div class="setrow"><div><h3>Ses efektleri</h3><p class="muted">Nal, kılıç, ok, top</p></div><button class="switch' + (save.sound ? ' on' : '') + '" id="swSound" aria-label="Ses efektleri"></button></div>' +
+    '<div class="setrow"><div><h3>Müzik</h3><p class="muted">Ud ve ney</p></div><button class="switch' + (save.music ? ' on' : '') + '" id="swMusic" aria-label="Müzik"></button></div></div>' +
+    '<div class="card"><div class="setrow"><div><h3>Oynayarak öğren</h3><p class="muted">Birkaç turluk başlangıç</p></div><button class="btn small ghost" id="tutAgain">Başla</button></div></div>' +
+    '<div class="card"><h3>İlerlemeyi sil</h3><p class="muted">Yıldız, madalya, general rütbesi ve kayıtlı seferler gider.</p><div class="row" id="resetRow"><button class="btn small ghost" id="resetBtn">İlerlemeyi sil</button></div></div>' +
+    '<p class="muted" style="text-align:center">Sürüm 0.9 · Harita: Natural Earth</p>';
   $('#swSound').onclick = function () { save.sound = !save.sound; AUDIO.setSfx(save.sound); persist(); renderSettings(); SFX.tap(); };
   $('#swMusic').onclick = function () { save.music = !save.music; AUDIO.setMusic(save.music); persist(); renderSettings(); };
   $('#tutAgain').onclick = function () { save.tut = false; persist(); startGame(0, 0, 'sari'); };

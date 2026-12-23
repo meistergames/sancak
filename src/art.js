@@ -17,16 +17,17 @@ var ART = (function () {
   var IMG = {};
   function curEra() { return typeof ERA_CUR !== 'undefined' ? ERA_CUR : 0; }
   var STYLE_FIG = { bozkir: 'turk' };   // bozkır boyları Türk figürleriyle çizilir
-  function figSVG(type, col, era) {
+  var FN = 0;   // sayfa içi çizimlerde her kopyanın renk geçişi kimliği ayrı olmalı: gizli ekrandaki aynı kimlik görüneni siyah yapar
+  function figSVG(type, col, era, uid) {
     var ue = era == null ? curEra() : era, st = STYLE_BY_COL[col]; st = STYLE_FIG[st] || st;
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -5.5 70 70" width="256" height="256">' + UNIT(type, st, ue, col, shade, 'u' + type + ue + (st || '') + col.slice(1)) + '</svg>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -5.5 70 70" width="256" height="256">' + UNIT(type, st, ue, col, shade, 'u' + type + ue + (st || '') + col.slice(1) + (uid || '')) + '</svg>';
   }
   function figImg(type, col) {
     var e = curEra(), k = type + col + '@' + e + (STYLE_BY_COL[col] || '');
     if (!IMG[k]) { var im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(figSVG(type, col, e)); IMG[k] = im; }
     return IMG[k];
   }
-  function figInline(type, col, era) { return figSVG(type, col, era).replace(/width="\d+" height="\d+"/, 'class="fig"'); }
+  function figInline(type, col, era) { return figSVG(type, col, era, 'n' + (FN++)).replace(/width="\d+" height="\d+"/, 'class="fig"'); }
 
   /* ---------- gerçek devletler: harita adına göre her renk için ad ve bayrak ----------
      Bayrak dili (30x20): h/v şerit, cross, nordic, saltire, canton, rect, circle, crescent, star, tri, checker, eagle, lion, castle, lily, keys, harp, sun, tug, text */
