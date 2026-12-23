@@ -18,7 +18,7 @@ async def main():
         await pg.evaluate('()=>document.querySelector(".era[data-era=\\"1\\"]").scrollIntoView()'); await shot('Y0-home')
         await pg.click('.era[data-era="1"]'); await pg.wait_for_timeout(300); await shot('Y1-era')
         names = await pg.evaluate('()=>[...document.querySelectorAll(".tcard .tn")].map(x=>x.textContent)'); print('birlikler', names)
-        assert names == ['Piyade', 'Topçu', 'Süvari']
+        assert names == ['Piyade', 'Topçu', 'Süvari', 'Makineli tüfek']
         await pg.click('.lvl[data-l="0"]'); await pg.wait_for_timeout(300)
         txt = await pg.evaluate('()=>document.querySelector("#modal").textContent'); assert 'Batı Avrupa' in txt and 'ikmal' in txt
         await pg.click('[data-f="siyah"]'); await pg.wait_for_timeout(150); await shot('Y2-setup')
