@@ -158,6 +158,7 @@ var SKILLS = {
   sarsilmaz: { name: 'Sarsılmaz', desc: 'Birliğin morali hiç düşmez, hep coşkuludur (+%10).', legend: 1 },
   korku:     { name: 'Korku', desc: 'Yanındaki düşman birliklerin morali düşer (−%15).', legend: 1 },
   islik:     { name: 'Islıklı Ok', desc: 'Vurduğu düşmana o tur öteki birliklerinin saldırısı +%20.', legend: 1 },
+  seri:      { name: 'Seri Ateş', desc: 'Turda iki kez saldırır; ikinci saldırı yarı güçtedir.', legend: 1 },
   plevne:    { name: 'Plevne', desc: 'Şehir ve kalede savunurken saldırana iki kat karşılık verir.', legend: 1 },
   kusatma: { name: 'Kuşatma Ustası', desc: 'Şehir ve kalede savunma +%30; şehir ve kaleye saldırı +%25.' }
 };
@@ -194,9 +195,12 @@ var LEGENDS = [
     look: { skin: '#d3a172', hair: '#17110d', beard: 1, hat: 'bork', legend: 1, robe: '#274a63' } },
   { id: 'osmanpasa', name: 'Gazi Osman Paşa', epithet: 'Plevne’nin kahramanı', role: 'kale', skill: 'plevne',
     goal: { k: 'holdK', n: 20 }, hint: 'Şehir ve kalelerinde 20 saldırıya dayan',
-    look: { skin: '#e0b48e', hair: '#4a4038', beard: 3, hat: 'fes', legend: 1, robe: '#1d2740' } }
+    look: { skin: '#e0b48e', hair: '#4a4038', beard: 3, hat: 'fes', legend: 1, robe: '#1d2740' } },
+  { id: 'yavuz', name: 'Yavuz Sultan Selim', epithet: 'Çaldıran’da topları konuşturan padişah', role: 'menzil', skill: 'seri',
+    goal: { k: 'caps', n: 5 }, hint: 'Toplam 5 başkent ele geçir',
+    look: { skin: '#dcaa80', hair: '#1c1410', beard: 1, hat: 'selimi', legend: 1, robe: '#6a4312' } }
 ];
-var LEGEND_REST = 5, GEN_REST = 3, MAX_GENS = 4;
+var LEGEND_REST = 5, GEN_REST = 3, MAX_GENS = 5;
 // rol → çağın birlik türü (uzmanlık)
 var ROLE_TYPE = { yaya: ['kilic', 'kilic', 'kilic'], atli: ['atli', 'atli', 'atli'], menzil: ['okcu', 'okcu', 'okcu'], deniz: ['kadirga', 'kadirga', 'kadirga'], kale: ['kale', 'kale', 'kale'] };
 var ENEMY_GENS = [
@@ -482,7 +486,7 @@ function startTurn(G, fi, first) {
     }
     // şifa her yerde işler ve normal iyileşmenin üstüne eklenir
     if (!first && genOf(G, u) && genOf(G, u).skill === 'sifa') u.hp = Math.min(100, u.hp + 25);
-    u.mp = unitMv(G, u); u.acted = !!UT[u.type].tower && !UT[u.type].tAtk; u.moved = false; u.chase = 0; u.run = 0;
+    u.mp = unitMv(G, u); u.acted = !!UT[u.type].tower && !UT[u.type].tAtk; u.moved = false; u.chase = 0; u.run = 0; u.vol = 0;
   });
   if (!first) G.units.forEach(function (u) {
     var g = u.f === fi && genOf(G, u); if (!g || g.skill !== 'lojistik') return;
@@ -605,6 +609,7 @@ function capture(G, c, fi) {
   // geliştirmeler korunur; yeni alınan şehir ilk turda gelirin yalnız 1/10'unu verir
   if (c.t === 3) { c.fresh = 1; c.capT = G.turn; }
   if (fi === G.player && c.t === 3) G.stats.cities++;
+  if (fi === G.player && c.cap && from !== fi) G.stats.caps = (G.stats.caps || 0) + 1;
   if (fi === G.player && c.t === 4 && from !== fi) G.stats.forts = (G.stats.forts || 0) + 1;
   if (from >= 0 && c.t === 3) { G.recentLoss = G.recentLoss || []; G.recentLoss[from] = G.turn; }
   G.nc = null;
@@ -1112,6 +1117,7 @@ function predict(G, a, d) {
   var dmg = 24 * Math.pow(A / Math.max(1, D), 0.7) * (dist > 1 ? 0.85 : 1);
   var gd = genOf(G, d); if (gd && gd.skill === 'kalkan') dmg *= 0.75;
   if (gd && gd.skill === 'zirh' && dist > 1) dmg *= 0.5;
+  if (a.vol && gA && gA.skill === 'seri') dmg *= 0.5; // seri ateşin ikinci atışı
   dmg = Math.max(4, dmg);
   var left = d.hp - dmg, back = 0;
   if (left > 0) {
@@ -1169,6 +1175,7 @@ function attack(G, a, d, R) {
     if (e.hp <= 0) { removeUnit(G, e); if (ga) ga.gained += 15; a.kills++; if (a.f === G.player) G.stats.kills++; }
   });
   if (ga && ga.skill === 'vurkac' && !killA && !a.emb) a.mp = 1;
+  if (ga && ga.skill === 'seri' && !killA && !a.vol) { a.vol = 1; a.acted = false; }
   // atlı takibi: düşmanı yok eden atlı 1 hücre daha hareket edebilir (saldıramaz)
   if (killD && !killA && UT[a.type].pursue && !a.emb) { a.acted = false; a.mp = Math.max(a.mp, 1); a.chase = (a.chase || 0) + 1; G.log.push({ t: 'chase', u: a.id, c: a.c }); }
   return ev;

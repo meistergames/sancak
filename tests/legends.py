@@ -1,4 +1,4 @@
-"""Efsaneler: sefer sonu sürpriz ekranı, kurulumda en fazla 4 general, efsane savaşta; moral okları."""
+"""Efsaneler: sefer sonu sürpriz ekranı, kurulumda en fazla 5 general, efsane savaşta; moral okları."""
 import asyncio, os, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,17 +31,17 @@ async def main():
         n = await pg.evaluate('()=>{const s=__sancak.save();const w=s.ls.wins;const G=__sancak.B().G;G.endless=true;G.stars0=3;G.cities0=0;G.kills0=0;__sancak.finish(true,false,true);return [w,s.ls.wins]}')
         print('zafer sayacı', n); assert n[0] == n[1]
         await pg.evaluate('()=>{document.querySelector("#modal").hidden=true;__sancak.show("home")}')
-        # kurulum: 5 aday var, en fazla 4 seçilir
-        await pg.evaluate('()=>{const s=__sancak.save();s.stars={"0-0":3,"0-1":3};s.gsel=null;__sancak.openEra(0);__sancak.openSetup(0,0)}'); await pg.wait_for_timeout(300)
-        nsel = await pg.evaluate('()=>document.querySelectorAll("[data-gs].on").length'); print('seçili', nsel); assert nsel == 4
+        # kurulum: 6 aday var, en fazla 5 seçilir
+        await pg.evaluate('()=>{const s=__sancak.save();s.stars={"0-0":3,"0-1":3};s.gsel=null;s.leg.timur=1;__sancak.openEra(0);__sancak.openSetup(0,0)}'); await pg.wait_for_timeout(300)
+        nsel = await pg.evaluate('()=>document.querySelectorAll("[data-gs].on").length'); print('seçili', nsel); assert nsel == 5
         await pg.evaluate('()=>document.querySelector("[data-gs].leg:not(.on)").click()'); await pg.wait_for_timeout(200)
-        assert await pg.evaluate('()=>document.querySelectorAll("[data-gs].on").length') == 4, '4ten fazla seçilmemeli'
+        assert await pg.evaluate('()=>document.querySelectorAll("[data-gs].on").length') == 5, '5ten fazla seçilmemeli'
         await pg.evaluate('()=>document.querySelector("[data-gs]:not(.leg).on").click()'); await pg.wait_for_timeout(150)
         await pg.evaluate('()=>document.querySelector("[data-gs].leg:not(.on)").click()'); await pg.wait_for_timeout(150)
         await pg.evaluate('()=>document.querySelector("[data-gs].leg.on").scrollIntoView()'); await shot('L3-setup')
         await pg.click('#sGo'); await pg.wait_for_timeout(700)
         gs = await pg.evaluate('()=>__sancak.B().G.factions[__sancak.B().G.player].generals.map(g=>g.name+(g.legend?"*":""))'); print('generaller', gs)
-        assert len(gs) == 4 and any(g.endswith('*') for g in gs)
+        assert len(gs) == 5 and any(g.endswith('*') for g in gs)
         # efsaneyi bir birliğe ata, çevresine düşman koy: moral okları
         r = await pg.evaluate('''()=>{const B=__sancak.B(),G=B.G,P=G.player;const L=G.factions[P].generals.find(g=>g.legend);
           const u=G.units.find(u=>u.f===P);u.gen=L.id;L.unit=u.id;const c=G.cells[u.c];

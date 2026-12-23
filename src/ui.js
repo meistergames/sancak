@@ -676,6 +676,7 @@ function previewHTML() {
   if (UT[d.type].beats === a.type && !d.emb) tags += '<span class="tag bad">×1,5</span>';
   if (terrainMul(G, G.cells[d.c], d) > 1.01) tags += '<span class="tag">' + I.shield + '×' + terrainMul(G, G.cells[d.c], d).toFixed(1).replace('.', ',') + '</span>';
   var spl = splashOf(G, a, d); if (spl.length) tags += '<span class="tag good">' + I.fire + '+' + spl.length + '</span>';
+  if (a.vol && (genOf(G, a) || {}).skill === 'seri') tags += '<span class="tag">' + I.sword + '½</span>';
   if (marked(G, a, d)) tags += '<span class="tag good">' + I.sword + '+20%</span>';
   if (p.die) tags += '<span class="tag bad">' + I.skull + '</span>';
   tags += moraleTag(G, a) + moraleTag(G, d);
@@ -1338,7 +1339,7 @@ function playFilm(G, done) {
 /* sefer sonunda sayaçları ömür boyu toplamlara ekle; aynı sefer ikinci kez bitince (fethe devam) sadece farkı ekler */
 function bankLegendStats(G, win, st) {
   save.ls = save.ls || {}; save.leg = save.leg || {}; G.banked = G.banked || {};
-  ['cavK', 'rngK', 'navK', 'pinK', 'forts', 'elims', 'holdK'].forEach(function (k) {
+  ['cavK', 'rngK', 'navK', 'pinK', 'forts', 'elims', 'holdK', 'caps'].forEach(function (k) {
     var v = G.stats[k] || 0; save.ls[k] = (save.ls[k] || 0) + v - (G.banked[k] || 0); G.banked[k] = v;
   });
   var d = G.diff == null ? 1 : G.diff;
