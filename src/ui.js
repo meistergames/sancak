@@ -1207,6 +1207,7 @@ function runAI() {
       updateHud(); persistGame(); renderPanel(); dirty = true;
       return;
     }
+    G.log.length = 0; persistGame(); // her ülkenin sırası başlarken kaydet: oyun kapanırsa oyuncunun turu ve önceki savaşlar geri gitmez
     $('#aiWho').innerHTML = ART.flag(G.factions[G.cur].id) + '<span>' + esc(factionName(G, G.cur)) + ' oynuyor…</span>';
     it = aiTurn(G, G.cur, Math.random);
     step();
