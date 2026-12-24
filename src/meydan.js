@@ -9,8 +9,8 @@ var MD_T = {
   atli:  { spd: 8.6, name: 'Atlı', w: 8 }
 };
 /* yakın dövüş çarpanı: vuran → vurulan */
-var MD_VS = { kilic: { atli: 1.6 }, atli: { okcu: 1.9, kilic: 0.85 }, okcu: { kilic: 0.5, atli: 0.4, okcu: 0.6 } };
-var MD_ARROW = { kilic: 1.65, atli: 0.75, okcu: 1 };
+var MD_VS = { kilic: { atli: 1.6 }, atli: { okcu: 1.4, kilic: 0.85 }, okcu: { kilic: 0.5, atli: 0.4, okcu: 0.6 } };
+var MD_ARROW = { kilic: 1.3, atli: 2.6, okcu: 1 };
 var MD_K = 0.33, MD_KA = 0.36, MD_MOR = 150;
 
 function mdAlive(r) { return r.st !== 'gone' && r.men > 0; }
@@ -117,9 +117,9 @@ function mdStep(S, dt) {
       if (best) {
         foe = best; r.foe = best.id; r.way = [];
         if (r.type === 'atli' && r.mom > 1.2 && mdAlive(best)) { // hücum çarpması
-          var fl = mdFlank(best, r), m = r.mom / 3;
-          if (best.type === 'kilic' && !fl && best.st !== 'rout') { mdHurt(S, r, 4.5 * m * mdRatio(best, r), best, 1.4); S.ev.push({ t: 'stop', r: r }); }
-          else { mdHurt(S, best, 3.4 * m * mdRatio(r, best) * (MD_VS.atli[best.type] || 1) * MD_FL[fl], r); if (best.sk !== 'sarsilmaz') best.mor -= 9 * m * MD_FL[fl]; S.ev.push({ t: 'charge', r: r }); }
+          var fl = mdFlank(best, r), m = r.mom / 3, mk = r.men / MD_MEN; // zayıf düşmüş atlı zayıf çarpar
+          if (best.type === 'kilic' && !fl && best.st !== 'rout') { mdHurt(S, r, 4.5 * m * (best.men / MD_MEN) * mdRatio(best, r), best, 1.4); S.ev.push({ t: 'stop', r: r }); }
+          else { mdHurt(S, best, 3.4 * m * mk * mdRatio(r, best) * (MD_VS.atli[best.type] || 1) * MD_FL[fl], r); if (best.sk !== 'sarsilmaz') best.mor -= 9 * m * mk * MD_FL[fl]; S.ev.push({ t: 'charge', r: r }); }
         }
         r.mom = 0;
       }
@@ -132,7 +132,7 @@ function mdStep(S, dt) {
       else if (!tgt) { regs.forEach(function (o) { if (o.side !== r.side && mdUp(o) && mdDist(o, r) <= r.rng && (!shootAt || mdDist(o, r) < mdDist(shootAt, r))) shootAt = o; }); }
     }
     if (!dest && tgt && !foe && !shootAt) dest = tgt;
-    r.moving = false;
+    r.moving = false; r.vx = r.vy = 0;
     if (dest && (!foe || free)) {
       var dx = dest.x - r.x, dy = dest.y - r.y, L = Math.hypot(dx, dy);
       if (r.way[0] && L < 1.6) { r.way.shift(); }
@@ -140,7 +140,7 @@ function mdStep(S, dt) {
         var want = Math.atan2(dy, dx); mdTurn(r, want, (r.type === 'atli' ? 3.4 : 2.6) * dt);
         var slope = mdHeight(S, r.x + dx / L * 3, r.y + dy / L * 3) - mdHeight(S, r.x, r.y);
         var v = r.spd * (1 - Math.max(-0.12, Math.min(0.35, slope * 2))) * (Math.cos(want - r.face) > 0.2 ? 1 : 0.45) * (r.type === 'atli' && r.mom > 1.2 ? 1.25 : 1);
-        r.x += dx / L * v * dt; r.y += dy / L * v * dt; r.moving = true;
+        r.vx = dx / L * v; r.vy = dy / L * v; r.x += r.vx * dt; r.y += r.vy * dt; r.moving = true;
       }
     } else if (!foe && r.st === 'move' && !shootAt) r.st = 'idle';
     r.mom = r.moving ? Math.min(3, r.mom + dt) : 0;
@@ -167,7 +167,7 @@ function mdStep(S, dt) {
       if (r.vol <= 0) {
         r.vol = 3; r.ammo--;
         var fly = 0.5 + mdDist(shootAt, r) / 60;
-        S.arrows.push({ a: r.id, d: shootAt.id, x: r.x, y: r.y, x2: shootAt.x, y2: shootAt.y, t: 0, T: fly, n: MD_KA * 3 * Math.sqrt(r.men / MD_MEN) * mdRatio(r, shootAt) * MD_ARROW[shootAt.type] * mdHill(S, r, shootAt) * (shootAt.mark > S.t && shootAt.markBy !== r.id ? 1.2 : 1) });
+        S.arrows.push({ a: r.id, d: shootAt.id, x: r.x, y: r.y, x2: shootAt.x + (shootAt.vx || 0) * fly, y2: shootAt.y + (shootAt.vy || 0) * fly, t: 0, T: fly, n: MD_KA * 3 * Math.sqrt(r.men / MD_MEN) * mdRatio(r, shootAt) * MD_ARROW[shootAt.type] * mdHill(S, r, shootAt) * (shootAt.mark > S.t && shootAt.markBy !== r.id ? 1.2 : 1) });
         S.ev.push({ t: 'arrow', r: r });
       }
     }
@@ -182,7 +182,7 @@ function mdStep(S, dt) {
   for (i = S.arrows.length - 1; i >= 0; i--) {
     var w = S.arrows[i]; w.t += dt; if (w.t < w.T) continue; S.arrows.splice(i, 1);
     var ar = mdGet(S, w.a), de = mdGet(S, w.d); if (!de || !mdAlive(de)) continue;
-    var miss = Math.hypot(de.x - w.x2, de.y - w.y2); // hareketli hedefe ok daha az tutar
+    var miss = Math.hypot(de.x - w.x2, de.y - w.y2); // ok, hedefin gideceği yere atılır; yön değiştiren ya da duran hedefi ıskalar
     mdHurt(S, de, w.n * (miss < 4 ? 1 : miss < 9 ? 0.55 : 0.2), ar, 0.8);
     if (ar && ar.sk === 'islik') { de.mark = S.t + 6; de.markBy = ar.id; }
   }

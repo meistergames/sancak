@@ -24,7 +24,7 @@ function store(k, v) { try { if (v === null) localStorage.removeItem(k); else lo
 function persist() { store(SAVE_KEY, save); }
 function eraStars(e) { var n = 0; for (var l = 0; l < levelsOf(e).length; l++) n += save.stars[e + '-' + l] || 0; return n; }
 function genXP(id) { return save.gx[id] || 0; }
-function genUnlocked(g) { return eraStars(g.era) >= g.unlock; }
+function genUnlocked(g) { return !!save.allGen || eraStars(g.era) >= g.unlock; }
 /* efsaneler: ömür boyu sayaçlar save.ls, açılanlar save.leg */
 function legUnlocked(id) { return !!(save.leg && save.leg[id]); }
 function legProgress(L) { var v = (save.ls && save.ls[L.goal.k]) || 0; return Math.min(v, L.goal.n); }
@@ -41,6 +41,7 @@ function chosenGens(e) {
 }
 // normal sefer: bir öncekini kazan; bonus sefer: çağın bütün normal seferlerini kazan
 function levelUnlocked(e, l) {
+  if (save.allMap) return true;
   var L = levelsOf(e)[l];
   if (L && L.bonus) { for (var k = 0; k < l; k++) if (!levelsOf(e)[k].bonus && !(save.stars[e + '-' + k] > 0)) return false; return true; }
   return l === 0 || (save.stars[e + '-' + (l - 1)] || 0) > 0;
@@ -349,10 +350,10 @@ function renderSettings() {
     '<div class="card"><h3>Meydan savaşı <span class="beta">deneme</span></h3><p class="muted">Orta Çağ’da, düz arazide saldırırken ve savunurken ordunu kendin yönetirsin.</p>' + meydanSeg() + '</div>' +
     '<div class="card"><div class="setrow"><div><h3>Oynayarak öğren</h3><p class="muted">Birkaç turluk başlangıç</p></div><button class="btn small ghost" id="tutAgain">Başla</button></div></div>' +
     '<div class="card"><h3>İlerlemeyi sil</h3><p class="muted">Yıldız, madalya, general rütbesi ve kayıtlı seferler gider.</p><div class="row" id="resetRow"><button class="btn small ghost" id="resetBtn">İlerlemeyi sil</button></div></div>' +
-    '<p class="muted" style="text-align:center">Sürüm 0.9 · Harita: Natural Earth</p>';
+    '<p class="muted" id="verTap" style="text-align:center">Sürüm 0.9 · Harita: Natural Earth</p>';
   $('#swSound').onclick = function () { save.sound = !save.sound; AUDIO.setSfx(save.sound); persist(); renderSettings(); SFX.tap(); };
   $('#swMusic').onclick = function () { save.music = !save.music; AUDIO.setMusic(save.music); persist(); renderSettings(); };
-  wireMeydanSeg();
+  wireMeydanSeg(); secretTap($('#verTap'));
   $('#tutAgain').onclick = function () { save.tut = false; persist(); startGame(0, 0, 'sari'); };
   $('#resetBtn').onclick = function () {
     $('#resetRow').innerHTML = '<span class="muted" style="align-self:center">Emin misin?</span><button class="btn small ghost" id="rNo">Hayır</button><button class="btn small" id="rYes">Evet, sil</button>';
@@ -1249,10 +1250,44 @@ function checkOver() {
   setTimeout(function () { finish(G.over === 1, G.over === -2); }, 600);
   return true;
 }
+/* ---------------- GİZLİ KODLAR ----------------
+   Ayarlar'daki sürüm yazısına ya da "Sefer menüsü" başlığına 5 kez dokununca açılır. Büyük/küçük harf ve Türkçe harf fark etmez.
+   run(G) seferde çalışır (G yoksa kod sefer ister); mesaj döndürür. */
+var CHEATS = {
+  BOLU: { battle: 1, run: function (G) { var f = G.factions[G.player]; f.gold += 500; f.food += 100; f.iron += 20; return '+500 altın, +100 gıda, +20 demir'; } },
+  KOROGLU: { battle: 1, run: function (G) { G.units.forEach(function (u) { if (u.f === G.player && !u.build) { u.hp = 100; u.pin = 0; if (!UT[u.type].tower) { u.acted = false; u.vol = 0; u.mp = unitMv(G, u); } } }); return 'Ordun dinlendi, yeniden hareket edebilir'; } },
+  MADALYA: { run: function () { save.medals += 500; return '+500 madalya'; } },
+  EFSANE: { run: function () { save.leg = save.leg || {}; LEGENDS.forEach(function (L) { save.leg[L.id] = 1; }); return 'Bütün efsaneler açıldı'; } },
+  GENERAL: { run: function () { save.allGen = 1; return 'Bütün generaller açıldı'; } },
+  HARITA: { run: function () { save.allMap = 1; return 'Bütün seferler açıldı'; } },
+  KAPAT: { run: function () { save.allGen = 0; save.allMap = 0; return 'Açık harita ve general hilesi kapandı'; } }
+};
+function runCheat(txt) {
+  var k = txt.toLocaleUpperCase('tr').replace(/[^A-ZÇĞİÖŞÜ]/g, '').replace(/[ÇĞİÖŞÜ]/g, function (c) { return { 'Ç': 'C', 'Ğ': 'G', 'İ': 'I', 'Ö': 'O', 'Ş': 'S', 'Ü': 'U' }[c]; });
+  var C = Object.prototype.hasOwnProperty.call(CHEATS, k) ? CHEATS[k] : null; if (!C) return { ok: false, msg: 'Böyle bir kod yok' };
+  if (C.battle && (!B || B.phase !== 'player')) return { ok: false, msg: 'Bu kod seferde, sıra sendeyken çalışır' };
+  var msg = C.run(B && B.G); persist();
+  if (C.battle) { B.undo = []; deselect(); updateHud(); renderPanel(); dirty = true; persistGame(); }
+  return { ok: true, msg: msg };
+}
+function secretTap(el) {
+  var n = 0, t = 0;
+  el.addEventListener('click', function () { var now = Date.now(); n = now - t < 700 ? n + 1 : 1; t = now; if (n >= 5) { n = 0; cheatBox(); } });
+}
+function cheatBox() {
+  modal('<h2>Gizli kod</h2><form id="chForm"><input id="chIn" class="chin" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="20" aria-label="Kod"><div class="row"><button type="button" class="btn ghost" id="chNo">Vazgeç</button><button class="btn">Tamam</button></div></form>');
+  $('#chIn').focus();
+  $('#chNo').onclick = closeModal;
+  $('#chForm').onsubmit = function (e) {
+    e.preventDefault(); var r = runCheat($('#chIn').value);
+    if (r.ok) { SFX.coin ? SFX.coin() : SFX.tap(); closeModal(); if (!B) show('set'); } else { $('#chIn').value = ''; SFX.tap(); }
+    toast(r.msg);
+  };
+}
 function pauseMenu() {
   SFX.tap();
   var G = B.G;
-  modal('<h2>Sefer menüsü</h2><p class="muted">' + MAPS[G.mapIdx].name + ' · Tur ' + G.turn + ' / ' + G.limit + '</p>' +
+  modal('<h2 id="pmTap">Sefer menüsü</h2><p class="muted">' + MAPS[G.mapIdx].name + ' · Tur ' + G.turn + ' / ' + G.limit + '</p>' +
     '<div class="card mini"><b>Ülkeler</b>' + G.factions.map(function (f, i) {
       var cities = G.cells.filter(function (c) { return c.t === 3 && c.f === i; }).length, units = G.units.filter(function (u) { return u.f === i; }).length;
       return '<div class="frow' + (f.alive ? '' : ' dead') + '">' + ART.flag(f.id) + '<span>' + factionName(G, i) + (i === G.player ? ' (sen)' : '') + '</span><span class="muted">' + (f.alive ? cities + ' şehir · ' + units + ' birlik' : 'yıkıldı') + '</span></div>';
@@ -1263,6 +1298,7 @@ function pauseMenu() {
     '<div class="row"><button class="btn ghost" id="pRe">Yeniden başla</button><button class="btn ghost" id="pQuit">Kaydet ve çık</button></div>');
   if ($('#pStop')) $('#pStop').onclick = function () { closeModal(); B.phase = 'done'; renderPanel(); finish(true, false, true); };
   if ($('#mdSeg')) wireMeydanSeg();
+  secretTap($('#pmTap'));
   $('#pRes').onclick = closeModal;
   $('#pRe').onclick = function () { closeModal(); var e = G.era, l = G.level, f = G.factions[G.player].id; store(slotKey(B.slot || 0), null); B = null; startGame(e, l, f); };
   $('#pQuit').onclick = function () { closeModal(); if (B.phase === 'player') persistGame(); var e = G.era; B = null; $('#scr-battle').hidden = true; openEra(e); };
@@ -1746,5 +1782,5 @@ ART.onload = function () { dirty = true; };
 renderHelp();
 show('home');
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { dirty = true; if (cur === 'home') renderHome(); });
-window.__sancak = { meydan: function () { return MDU; }, mdP: mdP, mdDraw: mdDraw, clamp: function () { clampCam(B); }, save: function () { return save; }, B: function () { return B; }, startGame: startGame, openEra: openEra, show: show, endPlayerTurn: endPlayerTurn, tapCell: tapCell, finish: finish, openSetup: openSetup, renderGenerals: renderGenerals, offerPopup: offerPopup };
+window.__sancak = { runCheat: runCheat, meydan: function () { return MDU; }, mdP: mdP, mdDraw: mdDraw, clamp: function () { clampCam(B); }, save: function () { return save; }, B: function () { return B; }, startGame: startGame, openEra: openEra, show: show, endPlayerTurn: endPlayerTurn, tapCell: tapCell, finish: finish, openSetup: openSetup, renderGenerals: renderGenerals, offerPopup: offerPopup };
 })();

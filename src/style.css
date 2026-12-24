@@ -765,3 +765,6 @@ p.bad { color: #ff8a6a; }
 .mdq { display: flex; justify-content: center; gap: 10px; } .mdq > div { width: 66px; display: grid; justify-items: center; gap: 4px; } .mdq .hpb { width: 100%; } .mdq small { font: 600 12px var(--f-num); color: var(--muted); white-space: nowrap; } .mdq .dead { opacity: .55; } .mdvs svg { width: 22px; height: 22px; color: var(--brass); }
 .pvb.two { flex-wrap: nowrap; } .pvb.two .btn { flex: 1; padding-left: 8px; padding-right: 8px; font-size: 15px; white-space: nowrap; }
 .beta { font: 700 11px var(--f-num); letter-spacing: .08em; text-transform: uppercase; color: var(--brass2); border: 1px solid var(--brass); border-radius: 6px; padding: 1px 6px; vertical-align: middle; }
+
+.chin { width: 100%; height: 50px; margin: 4px 0 12px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--brass); background: var(--ink); color: var(--text); font: 700 20px var(--f-num); letter-spacing: .08em; text-align: center; text-transform: uppercase; }
+#verTap, #pmTap { user-select: none; -webkit-user-select: none; touch-action: manipulation; }

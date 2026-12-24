@@ -21,6 +21,7 @@ but must stay simple on a phone (no nested menus) and must never be pay-to-win (
   Barbaros, Hannibal, İskender, Timur, Mete, Gazi Osman Paşa, Yavuz), unlocked by earned achievements and usable in every era. Atatürk is deliberately excluded.
 - Each of the 12 normal generals has its own skill (`SKILLS`, checked in tests/rules.js); enemy generals have none.
 - One special unit per era under the key `ozel` (mancınık / makineli tüfek / İHA; flags `siege`, `pins`, `fly`), max 3 per country, needs a smith; counts as ranged for training and general specialty.
+- Cheat codes (owner's request): `CHEATS` in ui.js, opened by 5 taps on the version text in Ayarlar or on the "Sefer menüsü" title; not mentioned in the in-game guide.
 - Max 5 generals per battle (player chooses in setup); legends rest 5 turns when wounded, normal generals 3.
 
 ## Workflow
