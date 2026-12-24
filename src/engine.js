@@ -1433,7 +1433,8 @@ function* aiTurn(G, fi, R) {
     var u = units[k];
     if (!unitById(G, u.id) || G.over) continue;
     var did = aiUnit(G, u, DM, DMn, R);
-    if (did) yield did;
+    if (FIELD_PEND) { var fp = FIELD_PEND; FIELD_PEND = null; u.acted = true; yield { field: fp }; }
+    else if (did) yield did;
   }
 }
 function nearFoeCity(G, c, fi) { return G.cells.some(function (x) { return (x.t === 3 || x.t === 4) && x.f >= 0 && foe(G, x.f, fi) && hd(x, c) <= 5; }); }
@@ -1513,7 +1514,7 @@ function aiUnit(G, u, DM, DMn, R) {
     if (!UT[u.type].tAtk || u.acted || u.build) return null;
     var tb = null;
     G.units.forEach(function (e) { if (canAttack(G, u, e)) { var p = predict(G, u, e); var v = p.dmg - p.back * 1.2 + (p.kill ? 30 : 0); if (!tb || v > tb.v) tb = { v: v, e: e }; } });
-    if (tb && tb.v > 0) { attack(G, u, tb.e, R); return 'attack'; }
+    if (tb && tb.v > 0) { aiAttack(G, u, tb.e, R); return 'attack'; }
     return null;
   }
   var res = reach(G, u);
@@ -1527,7 +1528,7 @@ function aiUnit(G, u, DM, DMn, R) {
     res = reach(G, u); c0 = G.cells[u.c];
     var t2 = null;
     G.units.forEach(function (e) { if (canAttack(G, u, e)) { var p = predict(G, u, e); var v = p.dmg - p.back; if (!t2 || v > t2.v) t2 = { v: v, e: e }; } });
-    if (t2 && t2.v > 0) attack(G, u, t2.e, R);
+    if (t2 && t2.v > 0) aiAttack(G, u, t2.e, R);
     return 'move';
   }
   // savunma: tehdit altındaki şehirde tek birlik ise yerinde kal ve sadece saldır
@@ -1566,13 +1567,13 @@ function aiUnit(G, u, DM, DMn, R) {
   if (best && best.val > 6) {
     if (best.ci !== u.c) moveUnit(G, u, best.ci);
     var e = unitById(G, best.e.id);
-    if (e && canAttack(G, u, e)) attack(G, u, e, R);
+    if (e && canAttack(G, u, e)) aiAttack(G, u, e, R);
     // atlı zinciri: öldürdükçe yeniden saldır
     for (var z = 0; z < 6 && unitById(G, u.id) && !u.acted; z++) {
       var nx = null;
       G.units.forEach(function (e2) { if (canAttack(G, u, e2)) { var p2 = predict(G, u, e2); var v2 = p2.dmg - p2.back * 1.2 + (p2.kill ? 30 : 0) - (p2.die ? 60 : 0); if (!nx || v2 > nx.v) nx = { v: v2, e: e2 }; } });
       if (!nx || nx.v < 8) break;
-      attack(G, u, nx.e, R);
+      aiAttack(G, u, nx.e, R);
     }
     // atlı takibi: boşalan şehre gir
     if (unitById(G, u.id) && u.chase && u.mp > 0) { var g2 = takeEmpty(G, u, reach(G, u)); if (g2 !== null) moveUnit(G, u, g2); }
@@ -1795,7 +1796,53 @@ function takeEmpty(G, u, res) {
 /* oyuncunun yerine yapay zekâ (testler için) */
 function runAI(G, fi, R) { var it = aiTurn(G, fi, R); while (!it.next().done) { } }
 
+/* ---------- meydan savaşı bağlantısı (kurallar meydan.js) ----------
+   Yalnız Orta Çağ'da, düz arazide, yaya / okçu / atlı birlikleri arasında. */
+var FIELD_TYPES = { kilic: 1, okcu: 1, atli: 1 }, FIELD_MAX = 4;
+function fieldUnit(u) { return !!u && !!FIELD_TYPES[u.type] && !u.emb && !u.build; }
+function fieldOk(G, a, d) {
+  if (G.era !== 0 || G.player < 0 || !fieldUnit(a) || !fieldUnit(d) || (a.f !== G.player && d.f !== G.player)) return false;
+  return [G.cells[a.c], G.cells[d.c]].every(function (c, i) { return (c.t === 1 || c.t === 2 || (i === 0 && c.t > 2)) && !(i && c.mt); });
+}
+/* çarpışan iki birlik ve yanlarındaki aynı ülkenin birlikleri; şehir ve kaledeki garnizon yerinde kalır */
+function fieldSides(G, a, d) {
+  var near = {}; G.cells[a.c].nb.concat(G.cells[d.c].nb).forEach(function (j) { near[j] = 1; });
+  var side = function (m) {
+    return [m].concat(G.units.filter(function (u) { return u.id !== m.id && u.f === m.f && near[u.c] && fieldUnit(u) && G.cells[u.c].t < 3; })
+      .sort(function (x, y) { return y.hp - x.hp; }).slice(0, FIELD_MAX - 1));
+  };
+  return { a: side(a), d: side(d) };
+}
+function applyField(G, a, d, res) {
+  var P = G.player, ids = {}; res.units.forEach(function (r) { ids[r.id] = r; });
+  G.log.push({ t: 'field', af: a.f, df: d.f, ac: a.c, dc: d.c, win: res.win, dead: res.units.filter(function (r) { return !r.hp && r.side === 0; }).length, kills: res.units.filter(function (r) { return !r.hp && r.side === 1; }).length });
+  a.acted = true; a.mp = 0; a.run = 0;
+  res.units.forEach(function (r) { var u = unitById(G, r.id), g = genOf(G, u); if (u) u.hp = Math.max(0, Math.min(100, r.hp)); if (g) g.gained += 5; });
+  res.units.forEach(function (r) {
+    var u = unitById(G, r.id); if (!u) return;
+    if (r.hp > 0) {
+      var g = genOf(G, u);
+      if (r.hurt && g) { g.unit = 0; u.gen = 0; g.rest = G.turn + (g.legend ? LEGEND_REST : GEN_REST); G.log.push({ t: 'wounded', f: u.f, gen: g.id, c: u.c }); }
+      return;
+    }
+    var k = unitById(G, r.by);
+    if (k && k.hp > 0 && k.f !== u.f) {
+      var gk = genOf(G, k); k.kills++; k.won = G.turn; if (gk) gk.gained += 15; if (k.kills % 2 === 0 && k.lvl < 3) k.lvl++;
+      if (k.f === P) { G.stats.kills++; if (k.type === 'atli') G.stats.cavK = (G.stats.cavK || 0) + 1; if (k.type === 'okcu') G.stats.rngK = (G.stats.rngK || 0) + 1; }
+    } else if (u.f !== P) G.stats.kills++;
+    removeUnit(G, u);
+  });
+  var a2 = unitById(G, a.id); // atlı takibi burada da geçerli
+  if (a2 && !unitById(G, d.id) && UT[a2.type].pursue) { a2.acted = false; a2.mp = 1; a2.chase = (a2.chase || 0) + 1; }
+}
+/* botlar oyuncuya saldırınca ekran önce sorabilsin: FIELD_ASK true dönerse saldırı bekletilir ve aiTurn onu dışarı verir */
+var FIELD_ASK = null, FIELD_PEND = null;
+function aiAttack(G, a, d, R) {
+  if (FIELD_ASK && d.f === G.player && fieldOk(G, a, d) && FIELD_ASK(G, a, d)) { FIELD_PEND = { a: a.id, d: d.id }; a.acted = true; return null; }
+  return attack(G, a, d, R);
+}
 if (typeof module !== 'undefined') module.exports = {
+  fieldOk: fieldOk, fieldSides: fieldSides, applyField: applyField,
   recordHist: recordHist, setMaps: function (m) { MAPS = m; }, newGame: newGame, endTurn: endTurn, runAI: runAI, aiTurn: aiTurn, reach: reach, moveUnit: moveUnit,
   attack: attack, canAttack: canAttack, predict: predict, recruit: recruit, upgrade: upgrade, upgradeInfo: upgradeInfo, recruitInfo: recruitInfo,
   assignGeneral: assignGeneral, income: income, annexInfo: annexInfo, answerDeal: answerDeal, dealHint: dealHint, dealNeed: dealNeed, annex: annex, isAlly: isAlly, allyCount: allyCount, makeAlly: makeAlly, proposeDeal: proposeDeal, applyDeal: applyDeal, aiOffer: aiOffer, cedeCell: cedeCell, power: power, morale: morale, moraleInfo: moraleInfo, MORALE: MORALE, MORALE_UP: MORALE_UP, LEGENDS: LEGENDS, MAX_GENS: MAX_GENS, ROLE_TYPE: ROLE_TYPE, SKILLS: SKILLS, armyCap: armyCap, armySize: armySize, UPGRADES: UPGRADES, DIFF_MEDAL: DIFF_MEDAL, ANNEX_STEP: ANNEX_STEP, cityShare: cityShare, buildTower: buildTower, trade: trade, tradeInfo: tradeInfo, towerInfo: towerInfo, TOWERS: TOWERS, TRADE_MAX: TRADE_MAX, unitAt: unitAt, GENERALS: GENERALS, LEVELS: LEVELS, canAir: canAir, airStrike: airStrike, splashOf: splashOf, roleOf: roleOf, marked: marked, SPLASH: SPLASH, spyInfo: spyInfo, terrainMul: terrainMul, HANDI: HANDI, handi: handi, lastStand: lastStand, LAST_DEF: LAST_DEF, LAST_N: LAST_N, patchSave: patchSave, CIVIC: CIVIC, civicGold: civicGold, RES: RES, resGold: resGold, RES_IRON: RES_IRON, sabInfo: sabInfo, sabotage: sabotage, sendSpy: sendSpy, assnInfo: assnInfo, assassinate: assassinate, revoltChance: revoltChance, angry: angry, SPY_COST: SPY_COST, ASSN_COST: ASSN_COST, airReady: airReady, airDmg: airDmg, AIR_RANGE: AIR_RANGE, ERA_LEVELS: ERA_LEVELS, levelsOf: levelsOf, setEra: setEra, supplied: supplied, UT: UT, starsFor: starsFor, rng: rng

@@ -8,6 +8,9 @@ but must stay simple on a phone (no nested menus) and must never be pay-to-win (
   Globals are shared with the UI in the browser; `module.exports` for Node tests. AI is a generator `aiTurn(G, fi, R)` yielding after
   each action so the UI can animate `G.log` events.
 - `src/ui.js`: canvas map + DOM panels. `tapCell` is the single input entry point. Events in `G.log` are played by `playLog`.
+- `src/meydan.js` (rules, DOM-free, appended to the engine script) and `src/meydanui.js` (screen, inlined into ui.js at `/*MEYDAN*/`): real-time field battle, medieval + plain hexes + kilic/okcu/atli only.
+  Opt-in via `save.meydan` (0 off, 1 ask, 2 always); never stored in `G`. Map bridge in engine.js: `fieldOk`, `fieldSides`, `applyField`; bot attacks on the player pause through `FIELD_ASK` and `aiTurn` yields `{ field }`.
+  "Turu atla" always resolves automatically. Balance check: `node tests/meydan.js`. Next (owner's order): sieges, ships, other eras come later.
 - `src/terrain.js`: height-map terrain (relief, biomes by latitude, sea depth, forests, farms, sea names); inlined into ui.js at `/*TERRAIN*/`.
   Same renderer for battle, menu mini maps and the conquest film. City look (`ART.bImg`) follows the culture of the first owner.
 - `src/units.js`: unit, ship and tower figures (shaded, squads of three; light from top left), inlined into art.js at `/*UNITS*/`.

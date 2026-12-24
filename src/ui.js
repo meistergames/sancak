@@ -331,7 +331,7 @@ function renderHelp() {
   $('#scr-help .wrap').innerHTML = '<div class="topbar"><h2>Rehber</h2></div><button class="btn" id="learn">Oynayarak öğren</button>' +
     sec(I.flag, 'Tur nasıl oynanır', '<ol><li>Birliğine dokun: gidebileceği yerler açılır, saldırabileceği düşmanlar kırmızı halkalı.</li><li>Askerin bulunduğu şehre ikinci kez dokun: şehir açılır.</li><li>Boş yere dokun: yürür. Düşmana dokun: tahmin çıkar, <b>Saldır</b>.</li><li>Şehrine dokun: asker al, geliştir. Boş arazine dokun: kule kur.</li><li>Geri al düğmesi açıksa son hamleni geri alabilirsin. Saldırı ve anlaşmalar geri alınmaz.</li><li>Bitince <b>Devam et</b>. Botların turundan sonra kısa bir özet gelir.</li></ol>', true) +
     sec(I.coin, 'Kaynaklar ve ticaret', '<ul><li>Bazı şehirler değerlidir: <b>⚖ ticaret merkezi</b> (limanı varsa daha çok altın), <b>◆ altın madeni</b> ve <b>⛏ demir madeni</b>. Kimin elindeyse ona ek gelir verir.</li><li><b>Altın</b> şehirlerden, <b>gıda</b> tarla ve şehirlerden, <b>demir</b> demirciden gelir. Her birlik turda 1 gıda yer; gıda biterse herkes can kaybeder.</li><li><b>Ordu sınırı:</b> 4 + şehir başına 2 (10. şehirden sonra 1) + kale başına 1. Kuleler sayılmaz.</li><li><b>Ticaret</b> başkentte, turda en fazla ' + TRADE_MAX + ' takas. İlk ' + TRADE_FAIR + ' takas adil, sonrakilerde tüccar her seferinde %25 daha pahalı (kırmızı çerçeve).</li></ul>') +
-    sec(I.sword, 'Savaş', '<ul><li>Üçgen: yaya atlıyı, atlı menzilliyi, menzilli yayayı yener (×1,5).</li><li>Her çağın bir özel birliği var, demirci ister, en fazla 3 tane: <b>mancınık</b> surları yok sayar, <b>makineli tüfek</b> vurduğunu yerinde durdurur, <b>İHA</b> her şeyin üstünden uçar ama şehir alamaz.</li><li>Menzilliler uzaktan vurur, uzaktan vurulan karşılık veremez.</li><li>Dağ, şehir ve kale savunma verir. ' + LAST_N + ' ya da daha az şehri kalan ülke <b>son direnişe</b> geçer: şehir ve kalelerini %30 daha güçlü savunur. Yaralı birlik daha zayıf vurur.</li><li>Atlı düşmanı yok ederse zincirleme saldırmaya ve ilerlemeye devam eder.</li><li>Kendi birliklerinin içinden geçebilirsin, dolu hücrede duramazsın.</li></ul>') +
+    sec(I.sword, 'Savaş', '<ul><li>Üçgen: yaya atlıyı, atlı menzilliyi, menzilli yayayı yener (×1,5).</li><li>Her çağın bir özel birliği var, demirci ister, en fazla 3 tane: <b>mancınık</b> surları yok sayar, <b>makineli tüfek</b> vurduğunu yerinde durdurur, <b>İHA</b> her şeyin üstünden uçar ama şehir alamaz.</li><li><b>Meydan savaşı</b> (Ayarlar’dan açılır): Orta Çağ’da düz arazide çarpışmayı kendin yönetirsin. Mızrak atlıyı durdurur, atlı okçuyu ezer, okçu yayayı yıpratır. Yandan ve tepeden saldır, bozulan birlik kaçar.</li><li>Menzilliler uzaktan vurur, uzaktan vurulan karşılık veremez.</li><li>Dağ, şehir ve kale savunma verir. ' + LAST_N + ' ya da daha az şehri kalan ülke <b>son direnişe</b> geçer: şehir ve kalelerini %30 daha güçlü savunur. Yaralı birlik daha zayıf vurur.</li><li>Atlı düşmanı yok ederse zincirleme saldırmaya ve ilerlemeye devam eder.</li><li>Kendi birliklerinin içinden geçebilirsin, dolu hücrede duramazsın.</li></ul>') +
     sec(I.mUp, 'Moral', '<ul><li><b>Sarı ok:</b> yanında 2 dost birlik ya da son turda düşman yok etmek (+%10).</li><li><b>Mavi ok:</b> kıskaç (−%20), ağır kıskaç (−%30), çevrili (−%45). 4 düşmanla sarılınca iki mavi ok.</li><li>Yakın ve Modern Çağ’da şehir ya da kaleden uzaklaşan birlik <b>ikmalsiz</b> kalır: −%15 ve iyileşmez.</li></ul>') +
     sec(I.castle, 'Yapılar ve kuleler', '<ul><li><b>Şehir</b> 6, <b>kale</b> 4, <b>demirci</b> 3, <b>tarla</b> ve <b>liman</b> 2 seviye.</li><li>Alınan şehir geliştirmelerini korur; yalnız alındığı tur gelirin 1/10’unu verir.</li><li>Her tur kendi boş arazine bir kule: <b>savunma</b> (saldırmaz, 2 tur), <b>savaş kulesi</b> (yanındakine saldırır, 2 tur), <b>ok kulesi</b> / top tabyası / füze bataryası (2 hücre uzağa, 3 tur).</li><li>İnşaat sırasında kule yarı savunmalıdır.</li></ul>') +
     sec(I.anchor, 'Deniz ve boğazlar', '<ul><li>Kara birliği denize yalnız kendi limanlı şehrinden biner.</li><li>Nakliyedeki birlik kıyıya çıkarma saldırısı yapabilir ama savunmasızdır; yanına savaş gemisi al.</li><li><b>Yeşil çift ok:</b> dar boğaz. Kara birlikleri buradan karşıya yürür, gemiler su yolundan geçer.</li><li><b>Boğaz şehri</b> (İstanbul): gemiler içinden geçer; şehirde düşman garnizonu varsa boğaz kapanır.</li></ul>') +
@@ -346,11 +346,13 @@ function renderSettings() {
   $('#scr-set .wrap').innerHTML = '<div class="topbar"><h2>Ayarlar</h2></div>' +
     '<div class="card"><div class="setrow"><div><h3>Ses efektleri</h3><p class="muted">Nal, kılıç, ok, top</p></div><button class="switch' + (save.sound ? ' on' : '') + '" id="swSound" aria-label="Ses efektleri"></button></div>' +
     '<div class="setrow"><div><h3>Müzik</h3><p class="muted">Ud ve ney</p></div><button class="switch' + (save.music ? ' on' : '') + '" id="swMusic" aria-label="Müzik"></button></div></div>' +
+    '<div class="card"><h3>Meydan savaşı <span class="beta">deneme</span></h3><p class="muted">Orta Çağ’da, düz arazide saldırırken ve savunurken ordunu kendin yönetirsin.</p>' + meydanSeg() + '</div>' +
     '<div class="card"><div class="setrow"><div><h3>Oynayarak öğren</h3><p class="muted">Birkaç turluk başlangıç</p></div><button class="btn small ghost" id="tutAgain">Başla</button></div></div>' +
     '<div class="card"><h3>İlerlemeyi sil</h3><p class="muted">Yıldız, madalya, general rütbesi ve kayıtlı seferler gider.</p><div class="row" id="resetRow"><button class="btn small ghost" id="resetBtn">İlerlemeyi sil</button></div></div>' +
     '<p class="muted" style="text-align:center">Sürüm 0.9 · Harita: Natural Earth</p>';
   $('#swSound').onclick = function () { save.sound = !save.sound; AUDIO.setSfx(save.sound); persist(); renderSettings(); SFX.tap(); };
   $('#swMusic').onclick = function () { save.music = !save.music; AUDIO.setMusic(save.music); persist(); renderSettings(); };
+  wireMeydanSeg();
   $('#tutAgain').onclick = function () { save.tut = false; persist(); startGame(0, 0, 'sari'); };
   $('#resetBtn').onclick = function () {
     $('#resetRow').innerHTML = '<span class="muted" style="align-self:center">Emin misin?</span><button class="btn small ghost" id="rNo">Hayır</button><button class="btn small" id="rYes">Evet, sil</button>';
@@ -666,7 +668,8 @@ function previewHTML() {
   return '<div class="pv"><div class="pvs"><div class="ufig sm">' + ART.figInline(figType(a), colA) + '</div>' + hpBar(a.hp, a.hp - p.back) + '</div>' +
     '<div class="vs">' + I.sword + tags + '</div>' +
     '<div class="pvs"><div class="ufig sm">' + ART.figInline(figType(d), colD) + '</div>' + hpBar(d.hp, d.hp - p.dmg) + '</div>' +
-    '<div class="pvb"><button class="ibtn" id="pvNo" aria-label="Vazgeç">✕</button><button class="btn" id="pvGo">' + I.sword + ' Saldır</button></div></div>';
+    (fieldReady(G, a, d) && meydanMode() === 1 ? '<div class="pvb two"><button class="ibtn" id="pvNo" aria-label="Vazgeç">✕</button><button class="btn ghost" id="pvGo">Otomatik sonuç</button><button class="btn" id="pvField">Savaşı yönet</button></div></div>' :
+    '<div class="pvb"><button class="ibtn" id="pvNo" aria-label="Vazgeç">✕</button><button class="btn" id="pvGo">' + I.sword + (fieldReady(G, a, d) ? ' Savaşı yönet' : ' Saldır') + '</button></div></div>');
 }
 function resTag(o) { return (o.gold ? I.coin + o.gold : '') + (o.food ? I.food + o.food : '') + (o.iron ? I.iron + o.iron : ''); }
 function costTag(g, i) { return '<span class="cost">' + I.coin + g + (i ? ' ' + I.iron + i : '') + '</span>'; }
@@ -727,7 +730,8 @@ function renderPanel() {
   var G = B.G;
   el.querySelectorAll('[data-why]').forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); toast(b.dataset.why); }; });
   if ($('#pvNo')) $('#pvNo').onclick = function () { B.preview = null; renderPanel(); dirty = true; };
-  if ($('#pvGo')) $('#pvGo').onclick = doAttack;
+  if ($('#pvGo')) $('#pvGo').onclick = function () { doAttack(meydanMode() === 2); };
+  if ($('#pvField')) $('#pvField').onclick = function () { SFX.tap(); doAttack(true); };
   if ($('#uWait')) $('#uWait').onclick = function () { var u = unitById(G, B.sel); if (u) act(function () { u.acted = true; u.mp = 0; return true; }); deselect(); nextUnit(true); };
   if ($('#uCell')) $('#uCell').onclick = function () { var u = unitById(G, B.sel); B.view = u.c; B.sel = 0; B.reach = null; B.targets = []; renderPanel(); dirty = true; };
   if ($('#uAssign')) $('#uAssign').onclick = assignMenu;
@@ -982,10 +986,18 @@ function tapCell(ci) {
   B.sel = 0; B.reach = null; B.targets = []; B.preview = null; B.view = ci;
   renderPanel(); dirty = true;
 }
-function doAttack() {
+function doAttack(field) {
   var G = B.G, a = unitById(G, B.sel), d = unitById(G, B.preview);
   if (!a || !d || !canAttack(G, a, d)) return;
   B.lastAct = a.c; B.didAtk = true;
+  if (field && fieldReady(G, a, d)) {
+    startMeydan(a, d, function () {
+      B.undo = []; B.preview = null; B.reach = null; B.targets = []; updateHud();
+      var a2 = unitById(G, a.id); if (a2) selectUnit(a2); else deselect();
+      G.log.length = 0; updateHud(); renderPanel(); dirty = true; if (!checkOver()) persistGame();
+    });
+    return;
+  }
   attack(G, a, d, Math.random);
   B.undo = []; updateHud();
   B.preview = null; B.reach = null; B.targets = [];
@@ -997,6 +1009,7 @@ function doAttack() {
   renderPanel();
 }
 
+/*MEYDAN*/
 /* ---------- animasyon ---------- */
 var FX = [];
 function fx(o) { o.t0 = performance.now(); o.dur = o.dur || (o.k === 'text' ? 1100 : 600); FX.push(o); dirty = true; }
@@ -1146,6 +1159,8 @@ function noteLog(G) {
     if (e.t === 'capture' && (G.cells[e.c].t === 3 || G.cells[e.c].t === 4)) {
       if (e.from === P) S.lost.push(G.cells[e.c].nm || 'Bir kale');
       else if (e.to >= 0 && e.to !== P && G.cells[e.c].t === 3) S.moves[e.to] = (S.moves[e.to] || 0) + 1;
+    } else if (e.t === 'field') {
+      if (e.df === P) S.hits++; S.dead += e.dead; S.kills += e.kills;
     } else if (e.t === 'attack' || e.t === 'air') {
       if (e.df === P) { S.hits++; if (e.killD) S.dead++; }
       if (e.af === P && e.killD) S.kills++;
@@ -1198,8 +1213,24 @@ function runAI() {
   }
   function step() {
     if (!B) return;
-    var r = it.next();
+    FIELD_ASK = function (g, a, d) { return !B.skip && fieldReady(g, a, d); };
+    var r = it.next(); FIELD_ASK = null;
     noteLog(G);
+    if (!r.done && r.value && r.value.field) { // düşman oyuncuya saldırıyor: savaş mı, otomatik mi
+      var fa = unitById(G, r.value.field.a), fd = unitById(G, r.value.field.d);
+      if (!fa || !fd) { step(); return; }
+      var go = function () {
+        askDefence(fa, fd, function (played) {
+          if (!B) return;
+          if (!played) attack(G, fa, fd, Math.random);
+          noteLog(G); updateHud(); dirty = true;
+          if (played) { G.log.length = 0; if (checkOver()) return; setTimeout(step, 200); } else playLog(function () { if (!checkOver()) setTimeout(step, 60 / B.fast); });
+        });
+      };
+      // önce varsa yürüyüş animasyonu, sonra soru
+      if (B.skip) { attack(G, fa, fd, Math.random); noteLog(G); G.log.length = 0; step(); } else playLog(function () { if (!B) return; if (B.skip) { attack(G, fa, fd, Math.random); noteLog(G); G.log.length = 0; step(); } else go(); });
+      return;
+    }
     if (r.done || G.over) {
       endTurn(G); noteLog(G); G.log.length = 0;
       if (B.skip) { nextFaction(); } else setTimeout(nextFaction, 120 / B.fast);
@@ -1225,10 +1256,12 @@ function pauseMenu() {
       var cities = G.cells.filter(function (c) { return c.t === 3 && c.f === i; }).length, units = G.units.filter(function (u) { return u.f === i; }).length;
       return '<div class="frow' + (f.alive ? '' : ' dead') + '">' + ART.flag(f.id) + '<span>' + factionName(G, i) + (i === G.player ? ' (sen)' : '') + '</span><span class="muted">' + (f.alive ? cities + ' şehir · ' + units + ' birlik' : 'yıkıldı') + '</span></div>';
     }).join('') + '</div>' +
+    (G.era === 0 ? '<div class="eyebrow">Meydan savaşı</div>' + meydanSeg() : '') +
     '<div class="row"><button class="btn" id="pRes">Devam et</button></div>' +
     (G.endless ? '<div class="row"><button class="btn ghost" id="pStop">' + I.flag + ' Fethi burada bitir · +' + conquestMedals(G).medals + ' madalya</button></div>' : '') +
     '<div class="row"><button class="btn ghost" id="pRe">Yeniden başla</button><button class="btn ghost" id="pQuit">Kaydet ve çık</button></div>');
   if ($('#pStop')) $('#pStop').onclick = function () { closeModal(); B.phase = 'done'; renderPanel(); finish(true, false, true); };
+  if ($('#mdSeg')) wireMeydanSeg();
   $('#pRes').onclick = closeModal;
   $('#pRe').onclick = function () { closeModal(); var e = G.era, l = G.level, f = G.factions[G.player].id; store(slotKey(B.slot || 0), null); B = null; startGame(e, l, f); };
   $('#pQuit').onclick = function () { closeModal(); if (B.phase === 'player') persistGame(); var e = G.era; B = null; $('#scr-battle').hidden = true; openEra(e); };
@@ -1712,5 +1745,5 @@ ART.onload = function () { dirty = true; };
 renderHelp();
 show('home');
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { dirty = true; if (cur === 'home') renderHome(); });
-window.__sancak = { clamp: function () { clampCam(B); }, save: function () { return save; }, B: function () { return B; }, startGame: startGame, openEra: openEra, show: show, endPlayerTurn: endPlayerTurn, tapCell: tapCell, finish: finish, openSetup: openSetup, renderGenerals: renderGenerals, offerPopup: offerPopup };
+window.__sancak = { meydan: function () { return MDU; }, mdP: mdP, mdDraw: mdDraw, clamp: function () { clampCam(B); }, save: function () { return save; }, B: function () { return B; }, startGame: startGame, openEra: openEra, show: show, endPlayerTurn: endPlayerTurn, tapCell: tapCell, finish: finish, openSetup: openSetup, renderGenerals: renderGenerals, offerPopup: offerPopup };
 })();

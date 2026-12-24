@@ -745,3 +745,23 @@ p.bad { color: #ff8a6a; }
 .card .setrow + .setrow { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 2px; }
 .gt.lock { width: auto; height: auto; } .gt.show.lock { opacity: .8; } .gt.show.lock .gn { color: var(--muted); }
 .gt.lock .lk svg { width: 24px !important; height: 24px !important; color: #e8dcc0; }
+
+/* ===================== Meydan savaşı ===================== */
+#meydan { position: absolute; inset: 0; z-index: 8; background: #6f8548; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+#mdCv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.mdtop { position: absolute; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); display: flex; gap: 8px; align-items: center; pointer-events: none; }
+.mdtop > * { pointer-events: auto; } .mdtop .hbtn { min-width: 44px; height: 44px; font: 700 15px var(--f-num); color: var(--text); flex: none; } .mdtop .hbtn.on { border-color: var(--brass2); color: var(--brass2); } .mdtop .hbtn.sure { width: auto; padding: 0 10px; background: #7a241c; }
+.mdbal { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 10px; border-radius: 12px; background: rgba(18,22,27,.88); border: 1px solid var(--line); } .mdbal b { font: 700 16px var(--f-num); font-variant-numeric: tabular-nums; }
+.mdbar { flex: 1; height: 8px; border-radius: 5px; overflow: hidden; background: #c9563f; } .mdbar i { display: block; height: 100%; background: #7dc46b; transition: width .3s; }
+.mdmsg { position: absolute; left: 50%; top: calc(62px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); padding: 7px 14px; border-radius: 11px; background: rgba(18,22,27,.9); border: 1px solid var(--brass); font: 700 15px var(--f-display); white-space: nowrap; pointer-events: none; } .mdmsg.bad { border-color: #d0553f; color: #ffb3a0; }
+.mdbal svg, .mdask .eyebrow svg { width: 26px; height: 17px; flex: none; border-radius: 2px; }
+.mdstart { position: absolute; left: 16px; right: 16px; bottom: calc(120px + env(safe-area-inset-bottom, 0px)); margin: auto; max-width: 380px; display: grid; gap: 12px; text-align: center; padding: 16px; border-radius: 16px; background: rgba(18,22,27,.92); border: 1px solid var(--brass); }
+.mdstart[hidden], .mdmsg[hidden] { display: none; }
+.mdcards { position: absolute; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; justify-content: center; pointer-events: none; }
+.mdc { pointer-events: auto; flex: 0 1 86px; display: grid; justify-items: center; gap: 3px; padding: 6px 6px 8px; border-radius: 13px; background: rgba(18,22,27,.88); border: 1px solid var(--line); color: var(--text); } .mdc.on { border-color: var(--brass2); background: rgba(58,48,24,.95); } .mdc.out { opacity: .5; }
+.mdc .ufig { position: relative; } .mdc u { position: absolute; right: -3px; top: -6px; text-decoration: none; color: #ffe08a; font-size: 15px; } .mdc b { font: 700 14px var(--f-num); white-space: nowrap; }
+.mdm { width: 100%; height: 5px; border-radius: 3px; background: #0f1418; overflow: hidden; } .mdm i { display: block; height: 100%; background: #f2d27a; } .mdm i.mid { background: #f0953a; } .mdm i.low { background: #ff4b3a; }
+.mdask { display: grid; gap: 12px; text-align: center; } .mdask .eyebrow { display: flex; gap: 8px; align-items: center; justify-content: center; } .mdask h2.good { color: var(--ok); } .mdask h2.bad { color: #ff8a6a; }
+.mdq { display: flex; justify-content: center; gap: 10px; } .mdq > div { width: 66px; display: grid; justify-items: center; gap: 4px; } .mdq .hpb { width: 100%; } .mdq small { font: 600 12px var(--f-num); color: var(--muted); white-space: nowrap; } .mdq .dead { opacity: .55; } .mdvs svg { width: 22px; height: 22px; color: var(--brass); }
+.pvb.two { flex-wrap: nowrap; } .pvb.two .btn { flex: 1; padding-left: 8px; padding-right: 8px; font-size: 15px; white-space: nowrap; }
+.beta { font: 700 11px var(--f-num); letter-spacing: .08em; text-transform: uppercase; color: var(--brass2); border: 1px solid var(--brass); border-radius: 6px; padding: 1px 6px; vertical-align: middle; }
