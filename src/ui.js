@@ -660,6 +660,7 @@ function previewHTML() {
   if (UT[d.type].beats === a.type && !d.emb) tags += '<span class="tag bad">×1,5</span>';
   if (terrainMul(G, G.cells[d.c], d) > 1.01 && !(UT[a.type].siege && G.cells[d.c].t >= 3)) tags += '<span class="tag">' + I.shield + '×' + terrainMul(G, G.cells[d.c], d).toFixed(1).replace('.', ',') + '</span>';
   var spl = splashOf(G, a, d); if (spl.length) tags += '<span class="tag good">' + I.fire + '+' + spl.length + '</span>';
+  if (plevneLeft(G, a)) tags += '<span class="tag good">' + I.sword + '×' + plevneLeft(G, a) + '</span>';
   if (a.vol && (genOf(G, a) || {}).skill === 'seri') tags += '<span class="tag">' + I.sword + '½</span>';
   if (UT[a.type].siege && G.cells[d.c].t >= 3 && !a.emb) tags += '<span class="tag good">' + I.castle + '×2</span>';
   if (UT[a.type].pins && !p.kill && !UT[d.type].tower) tags += '<span class="tag good">' + I.boot + '0</span>';

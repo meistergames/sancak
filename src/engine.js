@@ -162,7 +162,7 @@ var SKILLS = {
   korku:     { name: 'Korku', desc: 'Yanındaki düşman birliklerin morali düşer (−%15).', legend: 1 },
   islik:     { name: 'Islıklı Ok', desc: 'Vurduğu düşmana o tur öteki birliklerinin saldırısı +%20.', legend: 1 },
   seri:      { name: 'Seri Ateş', desc: 'Turda iki kez saldırır; ikinci saldırı yarı güçtedir.', legend: 1 },
-  plevne:    { name: 'Plevne', desc: 'Şehir ve kalede savunurken saldırana iki kat karşılık verir.', legend: 1 },
+  plevne:    { name: 'Plevne', desc: 'Kendi şehir ve kalesinde iki kat karşılık verir, her tur iki kez saldırır. İkincide düşmanı yok ederse bir kez daha saldırır.', legend: 1 },
   kusatma: { name: 'Kuşatma Ustası', desc: 'Şehir ve kalede savunma +%30; şehir ve kaleye saldırı +%25.' }
 };
 /* ---------- efsanevi generaller ----------
@@ -1149,6 +1149,13 @@ function predict(G, a, d) {
   }
   return { dmg: dmg, back: back, kill: left <= 0, die: left > 0 && a.hp - back <= 0 };
 }
+/* Plevne: kendi şehir ya da kalesinden bu tur kalan saldırı hakkı (0: beceri geçerli değil) */
+function plevneLeft(G, u) {
+  var g = genOf(G, u), c = G.cells[u.c];
+  return g && g.skill === 'plevne' && !u.acted && !u.emb && c.f === u.f && (c.t === 3 || c.t === 4) ? Math.max(1, 2 - (u.vol || 0)) : 0;
+}
+// ikinci saldırı her zaman, üçüncüsü ikincide düşman yok olduysa
+function plevneNext(a, kill) { a.vol = (a.vol || 0) + 1; if (a.vol === 1 || (a.vol === 2 && kill)) a.acted = false; }
 function attack(G, a, d, R) {
   var p = predict(G, a, d), r = R ? (0.9 + 0.2 * R()) : 1;
   var dmg = Math.round(p.dmg * r), back = Math.round(p.back * (R ? (0.9 + 0.2 * R()) : 1));
@@ -1157,6 +1164,7 @@ function attack(G, a, d, R) {
   var killD = d.hp <= 0, killA = false;
   if (killD) back = 0;
   else if (back) { a.hp -= back; killA = a.hp <= 0; }
+  var plv = plevneLeft(G, a);
   a.acted = true; a.mp = 0;
   var ga = genOf(G, a), gdd = genOf(G, d), spl = splashOf(G, a, d);
   a.run = 0;
@@ -1188,6 +1196,7 @@ function attack(G, a, d, R) {
   });
   if (ga && ga.skill === 'vurkac' && !killA && !a.emb) a.mp = 1;
   if (ga && ga.skill === 'seri' && !killA && !a.vol) { a.vol = 1; a.acted = false; }
+  if (plv && !killA) plevneNext(a, killD);
   // atlı takibi: düşmanı yok eden atlı 1 hücre daha hareket edebilir (saldıramaz)
   if (killD && !killA && UT[a.type].pursue && !a.emb) { a.acted = false; a.mp = Math.max(a.mp, 1); a.chase = (a.chase || 0) + 1; G.log.push({ t: 'chase', u: a.id, c: a.c }); }
   return ev;
@@ -1816,6 +1825,7 @@ function fieldSides(G, a, d) {
 function applyField(G, a, d, res) {
   var P = G.player, ids = {}; res.units.forEach(function (r) { ids[r.id] = r; });
   G.log.push({ t: 'field', af: a.f, df: d.f, ac: a.c, dc: d.c, win: res.win, dead: res.units.filter(function (r) { return !r.hp && r.side === 0; }).length, kills: res.units.filter(function (r) { return !r.hp && r.side === 1; }).length });
+  var plv = plevneLeft(G, a);
   a.acted = true; a.mp = 0; a.run = 0;
   res.units.forEach(function (r) { var u = unitById(G, r.id), g = genOf(G, u); if (u) u.hp = Math.max(0, Math.min(100, r.hp)); if (g) g.gained += 5; });
   res.units.forEach(function (r) {
@@ -1832,6 +1842,8 @@ function applyField(G, a, d, res) {
     } else if (u.f !== P) G.stats.kills++;
     removeUnit(G, u);
   });
+  // general savaşta yaralandıysa ek hak da biter
+  if (plv && unitById(G, a.id) && genOf(G, a)) plevneNext(a, !unitById(G, d.id));
   var a2 = unitById(G, a.id); // atlı takibi burada da geçerli
   if (a2 && !unitById(G, d.id) && UT[a2.type].pursue) { a2.acted = false; a2.mp = 1; a2.chase = (a2.chase || 0) + 1; }
 }

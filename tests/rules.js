@@ -260,6 +260,11 @@ console.log('✓ senaryo seçenekleri');
   r = duel('islik', 'atk', { type: 'okcu' }); { const ally = { id: 990, f: P, type: 'kilic', c: r.g.cells[r.en.c].nb.find(j => r.g.cells[j].t === 1 && !r.g.units.some(u => u.c === j)), hp: 100, lvl: 1, kills: 0, mp: 1, acted: false, emb: 0, gen: 0 }; r.g.units.push(ally);
     E.attack(r.g, r.me, r.en, null); assert(E.marked(r.g, ally, r.en) && !E.marked(r.g, r.me, r.en), 'ıslıklı ok işareti'); const m1 = E.predict(r.g, ally, r.en).dmg; r.g.turn++; assert(m1 > E.predict(r.g, ally, r.en).dmg * 1.1, 'işaret yalnız o tur'); }
   r = duel('plevne', 'def'); assert(r.w.back === r.wo.back, 'açık arazide Plevne yok'); r.g.cells[r.me.c].t = 3; r.g.cells[r.me.c].lv = 1; { const b1 = E.predict(r.g, r.en, r.me).back; r.G0.skill = null; assert(Math.abs(b1 / E.predict(r.g, r.en, r.me).back - 2) < 0.01, 'Plevne iki kat karşılık'); }
+  for (const kill of [0, 1]) for (const home of [0, 1]) {
+    r = duel('plevne', 'atk'); const cell = r.g.cells[r.me.c]; if (home) { cell.t = 4; cell.f = r.me.f; } r.me.hp = 100;
+    const hit = hp => { if (r.me.acted) return 0; r.me.hp = 100; r.en.hp = hp; if (!r.g.units.includes(r.en)) r.g.units.push(r.en); E.attack(r.g, r.me, r.en, null); return 1; };
+    const n = hit(100) + hit(kill ? 1 : 100) + hit(1) + hit(1); assert(n === (home ? 2 + kill : 1), 'Plevne saldırı hakkı: ' + [kill, home, n]);
+  }
   r = duel('seri', 'atk', { type: 'okcu' }); { const p1 = E.predict(r.g, r.me, r.en).dmg; E.attack(r.g, r.me, r.en, null); assert(!r.me.acted && E.canAttack(r.g, r.me, r.en2), 'seri ateş ikinci atış'); r.en.hp = r.me.hp = 100; assert(E.predict(r.g, r.me, r.en).dmg < p1 * 0.6, 'ikinci atış yarı güçte'); E.attack(r.g, r.me, r.en, null); assert(r.me.acted, 'üçüncü atış yok'); }
   { // özel birlikler
     const g1 = E.newGame({ era: 1, level: 0, player: 'mavi', generals: [], seed: 3 }); assert(E.UT.ozel.name === 'Makineli tüfek' && !E.UT.ozel.siege, 'yakın çağ');
