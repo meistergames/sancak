@@ -75,7 +75,7 @@ function setEra(e) {
   Object.assign(TRANSPORT, TRANSPORT_BASE, TRANSPORT_ERA[e] || {});
 }
 var ADV = 1.5;
-var TRANSPORT = { name: 'Nakliye', def: 8, mv: 2 };
+var TRANSPORT = { name: 'Nakliye', def: 13, mv: 2 };
 
 var CITY_INCOME = [0, 8, 12, 17, 23, 30, 38];
 var CITY_COST = [0, 0, 35, 60, 90, 130, 180];      // seviyeye çıkmak için altın
@@ -1692,31 +1692,35 @@ function invPlan(G, fi, DM, R, key) {
     var ports = G.cells.filter(function (c) { return c.t === 3 && c.f === fi && c.port && !busyP[c.i]; }); if (!ports.length) return null;
     var free = G.units.filter(function (u) { return !busy[u.id] && invFree(G, u, fi); });
     if (!free.length) return null;
-    var best = null;
+    var best = null, cands = [];
     ports.forEach(function (p) {
       var mass = landMass(G, p.i), here = free.filter(function (u) { return mass[u.c] && hd(G.cells[u.c], p) <= 9; });
       if (!here.length || landThreat(G, p, fi, 2)) return;
       var risk = 9; p.nb.forEach(function (j) { if (!G.cells[j].t) risk = Math.min(risk, seaDanger(G, j, fi)); });
-      if (risk > 1) return;
+      if (risk > 2) return;
       // karada yapacak iş varken ancak ordu dolunca ve ara sıra denize açıl
       var landWork = DM.land[p.i] !== undefined;
-      var bold = !landWork || (armySize(G, fi) >= armyCap(G, fi) * 0.6 && R() < 0.6);
+      var bold = !landWork || (armySize(G, fi) >= armyCap(G, fi) * 0.5 && R() < 0.75);
       G.cells.forEach(function (t) {
         if (t.t !== 3 || !foe(G, t.f, fi) || mass[t.i] || busyT[t.i] || !t.coast || hd(t, p) > 14) return;
         if (t.f === G.player && G.turn < G.grace) return;
         var def = 0; G.units.forEach(function (e) { if (foe(G, e.f, fi) && !e.emb && !isNaval(e) && hd(G.cells[e.c], t) <= 2) def += e.c === t.i ? 1.5 : 1; });
         // boş ve savunmasız şehre baskın: bir iki birlik yeter; savunulan şehre toplu çıkarma
-        var need = def <= 0 ? 1 : def <= 1 ? 2 : Math.min(5, Math.ceil(def) + 1);
+        var need = def <= 0 ? 1 : def <= 1 ? 2 : Math.min(3, Math.ceil(def) + 1);
         if (here.length < need || (need > 2 && !bold)) return;
         if (f.beach && hd(t, G.cells[f.beach.c]) <= 5) def -= 2; // ikinci dalga köprübaşına
         var sc = hd(t, p) + risk * 3 + def * 2.5 - (t.res ? 3 : 0) - (t.cap ? 2 : 0) + R() * 2;
-        if (!best || sc < best.sc) best = { sc: sc, p: p.i, t: t.i, need: need, here: here };
+        cands.push({ sc: sc, p: p.i, t: t.i, need: need, here: here });
       });
     });
+    // en iyi hedefe deniz yolu çok uzunsa sıradakine bak
+    cands.sort(function (a, b) { return a.sc - b.sc; });
+    for (var q = 0; q < Math.min(6, cands.length) && !best; q++) {
+      var S = seaMap(G, cands[q].t, fi), start = 99;
+      G.cells[cands[q].p].nb.forEach(function (j) { if (S[j] < start) start = S[j]; });
+      if (start <= 24) best = cands[q];
+    }
     if (!best) return null;
-    var S = seaMap(G, best.t, fi), start = 99;
-    G.cells[best.p].nb.forEach(function (j) { if (S[j] < start) start = S[j]; });
-    if (start > 18) return null;
     best.here.sort(function (a, b) { return hd(G.cells[a.c], G.cells[best.p]) - hd(G.cells[b.c], G.cells[best.p]); });
     v = f[key] = { port: best.p, tgt: best.t, need: best.need, ids: best.here.slice(0, best.need).map(function (u) { return u.id; }), ph: 0, t0: G.turn, pt: G.turn };
   }
@@ -1733,7 +1737,7 @@ function invPlan(G, fi, DM, R, key) {
   function next(ph) { v.ph = ph; v.pt = G.turn; }
   if (v.ph === 0) {
     var near = U.filter(function (u) { return u.emb || hd(G.cells[u.c], G.cells[v.port]) <= 2; }).length;
-    var calm = G.cells[v.port].nb.some(function (j) { return !G.cells[j].t && !seaDanger(G, j, fi); });
+    var calm = G.cells[v.port].nb.some(function (j) { return !G.cells[j].t && seaDanger(G, j, fi) <= (v.need > 2 ? 2 : 1); });
     if (calm && (near >= U.length || (G.turn - v.pt > 4 && near >= Math.min(3, v.need)))) next(1); else if (G.turn - v.pt > 9) { f[key] = null; return null; }
   }
   if (v.ph === 1) {
@@ -1745,7 +1749,8 @@ function invPlan(G, fi, DM, R, key) {
   }
   if (v.ph === 2) {
     var far = 0; v.ids.forEach(function (id) { var u = unitById(G, id), d = M.sea[u.c]; if (u.emb && d > far) far = d; });
-    if (far <= 5 || v.ids.length < 2 || G.turn - v.pt > 9) next(3);
+    var hot = v.ids.some(function (id) { var u = unitById(G, id); return u.emb && seaDanger(G, u.c, fi) > 0; }); // ateş altında bekleme, hedefe yüklen
+    if (far <= 5 || (hot && far <= 9) || v.ids.length < 2 || G.turn - v.pt > 9) next(3);
   }
   return M;
 }
@@ -1760,7 +1765,7 @@ function invMove(G, u, M, res) {
   if (!u.emb) {
     if (v.ph > 1) return undefined;
     // binmek için turun başında limanda olmak gerekir
-    if (v.ph === 1 && u.c === v.port) return go(function (ci, r) { return r.emb ? seaDanger(G, ci, u.f) : ci === u.c ? 0.9 : null; });
+    if (v.ph === 1 && u.c === v.port) return go(function (ci, r) { return r.emb ? seaDanger(G, ci, u.f) : ci === u.c ? 3.9 : null; });
     // ph 0: limanın çevresinde bekle, limanın kendisini boş tut
     return go(function (ci, r) { if (r.emb || M.port[ci] === undefined) return null; return v.ph === 0 && ci === v.port ? 1.5 : M.port[ci]; });
   }
