@@ -1371,12 +1371,21 @@ function starsFor(G) { return G.turn <= G.par ? 3 : G.turn <= Math.round(G.par *
 /* ============================ Yapay zekâ ============================ */
 /* güçler dengesi: botlar öne geçen ülkeyi yakın, can çekişen ülkeyi uzak hedef sayar (oyuncu için de aynı kural).
    Değer, hedefe eklenen "sanal uzaklık": 0 lider, 1,5 olağan, zayıfladıkça 6'ya kadar. Bağımsız şehir her zaman 0. */
+/* şehirlerin en az LEAD_SHARE'ini tutan ülke (yoksa -1): ötekiler ona karşı birleşir */
+var LEAD_SHARE = 0.33;
+function leaderOf(G) {
+  var n = G.factions.map(function () { return 0; }), all = 0, b = -1;
+  G.cells.forEach(function (c) { if (c.t === 3) { all++; if (c.f >= 0) n[c.f]++; } });
+  n.forEach(function (v, i) { if (v >= all * LEAD_SHARE && (b < 0 || v > n[b])) b = i; });
+  return b;
+}
 function targetOff(G, fi) {
   var n = {}, all = 0, alive = 0, off = { '-1': 0 };
   G.cells.forEach(function (c) { if (c.t === 3) { all++; if (c.f >= 0) n[c.f] = (n[c.f] || 0) + 1; } });
   G.factions.forEach(function (f, i) { if (n[i]) alive++; });
   var avg = all / Math.max(2, alive);
   G.factions.forEach(function (f, i) { var k = (n[i] || 0) / avg; off[i] = k >= 1.5 ? 0 : k >= 0.8 ? 1.5 : k >= 0.5 ? 3.5 : 6; });
+  var L = leaderOf(G); if (L >= 0 && L !== fi) G.factions.forEach(function (f, i) { if (i !== L) off[i] += 2; }); // önce öne geçene
   return off;
 }
 /* hedefe uzaklık haritası (kara + liman üzerinden deniz) */
@@ -1406,11 +1415,11 @@ function distMap(G, fi, targets, naval, landOnly, off) {
 function* aiTurn(G, fi, R) {
   var f = G.factions[fi];
   R = R || Math.random;
-  // 0) diplomasi: oyuncu çok büyürse zayıf botlar birbirleriyle ittifak kurar
-  if (!G.noDip && G.player >= 0 && fi !== G.player && allyCount(G, fi) < MAX_ALLIES) {
-    var cs = cityShare(G, G.player);
-    if (cs.mine >= cs.all * 0.35 && R() < 0.4) {
-      var cand = G.factions.map(function (x, j) { return j; }).filter(function (j) { return j !== fi && j !== G.player && G.factions[j].alive && !isAlly(G, fi, j) && allyCount(G, j) < MAX_ALLIES && G.distrust[j] <= G.turn; });
+  // 0) diplomasi: bir ülke çok büyürse (oyuncu ya da bot) ötekiler birbirleriyle ittifak kurar
+  if (!G.noDip && fi !== G.player && allyCount(G, fi) < MAX_ALLIES) {
+    var ld = leaderOf(G);
+    if (ld >= 0 && ld !== fi && R() < 0.4) {
+      var cand = G.factions.map(function (x, j) { return j; }).filter(function (j) { return j !== fi && j !== ld && j !== G.player && G.factions[j].alive && !isAlly(G, fi, j) && allyCount(G, j) < MAX_ALLIES && G.distrust[j] <= G.turn; });
       if (cand.length) { cand.sort(function (a, b) { return power(G, a) - power(G, b); }); makeAlly(G, fi, cand[0]); }
     }
   }
