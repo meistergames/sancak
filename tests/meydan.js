@@ -19,6 +19,6 @@ function run(mine, theirs, n, att, hpT) {
 const N = +process.argv[2] || 40;
 assert(run(['kilic'], ['atli'], N).w > 0.7, 'mızrak atlıyı durdurmalı'); assert(run(['atli'], ['okcu'], N).w > 0.7, 'atlı okçuyu ezmeli'); assert(run(['okcu'], ['kilic'], N).lost[1] > 0.35, 'okçu yayayı yıpratmalı');
 { const q = run(['okcu'], ['atli'], N); assert(q.w < 0.35 && q.lost[1] > 0.15, 'atlı okçuyu yener ama yolda kayıp verir'); assert(run(['okcu'], ['atli'], N, undefined, 50).w > 0.6, 'yarı güçteki atlı tam okçuyu ezememeli'); }
-run(['kilic'], ['kilic'], N); run(['kilic', 'okcu', 'atli'], ['kilic', 'okcu', 'atli'], N); run(['kilic', 'kilic', 'okcu', 'atli'], ['kilic', 'kilic', 'okcu', 'atli'], N); run(['kilic', 'okcu'], ['kilic', 'atli', 'atli'], N);
+{ const q = run(['kilic'], ['kilic'], N, 0).w; assert(q < 0.6 && q > 0.05, 'eşit güçte savunan hafif üstün, ama sonuç baştan belli değil'); } run(['kilic', 'okcu', 'atli'], ['kilic', 'okcu', 'atli'], N); run(['kilic', 'kilic', 'okcu', 'atli'], ['kilic', 'kilic', 'okcu', 'atli'], N); run(['kilic', 'okcu'], ['kilic', 'atli', 'atli'], N);
 { const X = setup(['atli', 'kilic'], ['okcu'], 0), S = MD.create(X.G, X.a, X.d, E.rng(5)); S.auto = true; while (!S.over) MD.step(S, 1 / 30); const r = MD.result(S); E.applyField(X.G, X.a, X.d, r); r.units.forEach(q => { const u = X.G.units.find(z => z.id === q.id); assert(q.hp ? u && u.hp === q.hp : !u, 'can haritaya dönmeli'); }); JSON.stringify(X.G); }
 console.log('MEYDAN TAMAM');

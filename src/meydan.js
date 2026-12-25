@@ -11,7 +11,7 @@ var MD_T = {
 /* yakın dövüş çarpanı: vuran → vurulan */
 var MD_VS = { kilic: { atli: 1.6 }, atli: { okcu: 1.4, kilic: 0.85 }, okcu: { kilic: 0.5, atli: 0.4, okcu: 0.6 } };
 var MD_ARROW = { kilic: 1.3, atli: 2.6, okcu: 1 };
-var MD_K = 0.33, MD_KA = 0.36, MD_MOR = 150;
+var MD_K = 0.33, MD_KA = 0.36, MD_MOR = 185, MD_HOLD = 0.93; // MD_HOLD: mevzisini koruyan savunmacının aldığı hasar
 
 function mdAlive(r) { return r.st !== 'gone' && r.men > 0; }
 function mdUp(r) { return mdAlive(r) && r.st !== 'rout'; }
@@ -29,13 +29,16 @@ function mdCreate(G, a, d, R) {
       var g = genOf(G, u), f = Object.assign({}, u, { hp: 100 }), att = side === S.att, T = MD_T[u.type], back = u.type === 'okcu' && us.length > 1 ? 11 : 0;
       var men = Math.max(2, u.hp / 100 * MD_MEN), sk = g ? g.skill : '';
       S.regs.push({ id: u.id, side: side, type: u.type, x: MW / 2 + (i - (line.length - 1) / 2) * 23, y: side ? 48 - back : 152 + back, face: side ? Math.PI / 2 : -Math.PI / 2,
-        men: men, men0: men, hp0: u.hp, A: stat(G, f, 'atk', null, null, att), D: stat(G, f, 'def', null, null, false), gen: g ? { id: g.id, name: g.name } : null, sk: sk,
+        men: men, men0: men, hp0: u.hp, A: stat(G, f, 'atk', null, null, att) * (0.89 + 0.22 * S.R()), D: stat(G, f, 'def', null, null, false), gen: g ? { id: g.id, name: g.name } : null, sk: sk,
         spd: T.spd * (sk === 'akinci' || sk === 'bozkir' ? 1.25 : 1), rng: T.rng ? T.rng * (sk === 'isabet' ? 1.25 : 1) : 0, ammo: T.ammo || 0,
-        mor: Math.min(100, 72 + (g ? 16 : 0) + 6 * (u.lvl - 1) + 6 * (moraleInfo(G, u).lvl || 0)), st: 'idle', way: [], tgt: 0, foe: 0, mom: 0, brk: 0, vol: 1 + S.R() * 2, think: S.R(), by: 0, mark: 0, pusu: att && sk === 'pusu' ? 7 : 0, pn: 0, main: u.id === a.id || u.id === d.id });
+        mor: Math.min(100, 72 + (g ? 16 : 0) + 6 * (u.lvl - 1) + 6 * (moraleInfo(G, u).lvl || 0)), st: 'idle', way: [], tgt: 0, foe: 0, mom: 0, brk: 0, vol: 1 + S.R() * 2, think: S.R(), by: 0, mark: 0, pusu: att && sk === 'pusu' ? 7 : 0, pn: 0, sx: 0, sy: 0, main: u.id === a.id || u.id === d.id });
     });
   });
+  S.regs.forEach(function (r) { r.sx = r.x; r.sy = r.y; });
   return S;
 }
+/* mevzi: savunan taraf başlangıç hattında durdukça avantajlıdır */
+function mdDug(S, r) { return r.side !== S.att && !r.moving && Math.hypot(r.x - r.sx, r.y - r.sy) < 14; }
 function mdGet(S, id) { for (var i = 0; i < S.regs.length; i++) if (S.regs[i].id === id) return S.regs[i]; return null; }
 /* emir: yol noktaları ve/veya hedef birlik */
 function mdOrder(S, r, way, tgt) {
@@ -46,6 +49,7 @@ function mdOrder(S, r, way, tgt) {
 }
 function mdHurt(S, r, n, by, morK) {
   if (r.sk === 'kalkan') n *= 0.75;
+  if (mdDug(S, r)) n *= MD_HOLD;
   if (r.pusu > 0 && r.foe) return;
   n = Math.min(n, r.men); r.men -= n; if (by) r.by = by.id;
   if (r.sk !== 'sarsilmaz') r.mor -= n / r.men0 * MD_MOR * (morK || 1);
@@ -74,11 +78,12 @@ function mdTurn(r, to, rate) { var d = Math.atan2(Math.sin(to - r.face), Math.co
 function mdThink(S, r) {
   var foes = S.regs.filter(function (o) { return o.side !== r.side && mdUp(o); }); if (!foes.length) return;
   var near = foes.slice().sort(function (a, b) { return mdDist(a, r) - mdDist(b, r); })[0], dn = mdDist(near, r);
-  var att = S.att === r.side, shot = r.men < r.men0 * 0.93, go = att || S.t > 45 || shot;
+  var att = S.att === r.side, shot = S.regs.some(function (o) { return o.side === r.side && (o.foe || o.men < o.men0 * 0.93); }), go = att || S.t > 45 || shot;
   if (r.foe) return;
   if (r.type === 'okcu') {
     var threat = foes.filter(function (o) { return o.type !== 'okcu' && mdDist(o, r) < 20; })[0];
-    if (threat && r.y > 16 && threat.type === 'kilic') { mdOrder(S, r, [{ x: r.x + (r.x - threat.x) * 0.3, y: Math.max(12, r.y - 18) }], 0); return; }
+    var edge = r.side ? r.y : MH - r.y;
+    if (threat && edge > 16 && threat.type === 'kilic') { mdOrder(S, r, [{ x: r.x + (r.x - threat.x) * 0.3, y: r.side ? Math.max(12, r.y - 18) : Math.min(MH - 12, r.y + 18) }], 0); return; }
     if (r.ammo > 0) {
       var t = foes.filter(function (o) { return mdDist(o, r) < r.rng; }).sort(function (a, b) { return MD_ARROW[b.type] - MD_ARROW[a.type] || mdDist(a, r) - mdDist(b, r); })[0];
       if (t) { if (r.tgt !== t.id) mdOrder(S, r, [], t.id); } else if (go) mdOrder(S, r, [], near.id);
@@ -87,11 +92,18 @@ function mdThink(S, r) {
   }
   if (r.type === 'atli') {
     var prey = foes.filter(function (o) { return o.type === 'okcu'; })[0] || foes.filter(function (o) { return o.foe; })[0] || foes.filter(function (o) { return o.type === 'atli'; })[0];
+    // savunurken: okçularımıza yönelen atlıyı karşıla, düşman yaklaşınca bekleme
+    var mine = S.regs.filter(function (o) { return o.side === r.side && mdUp(o); });
+    if (!att) {
+      var raid = foes.filter(function (o) { return o.type === 'atli' && mine.some(function (m) { return m.type === 'okcu' && (o.tgt === m.id || o.foe === m.id); }); })[0];
+      if (raid) prey = raid;
+      if (foes.some(function (o) { return mine.some(function (m) { return mdDist(o, m) < 60; }); })) go = true;
+    }
     if (!go && dn > 34) return;
     if (!prey) { if (S.t > 30 || dn < 26) prey = near; else return; }
     if (r.tgt === prey.id) return;
     // mızraklıların önünden değil, kanattan dolan
-    var sx = r.x < MW / 2 ? 7 : MW - 7, way = Math.abs(prey.x - sx) > 14 && mdDist(prey, r) > 34 ? [{ x: sx, y: (r.y + prey.y) / 2 }, { x: sx, y: prey.y + 6 }] : [];
+    var sx = r.x < MW / 2 ? 7 : MW - 7, way = Math.abs(prey.x - sx) > 14 && mdDist(prey, r) > 34 ? [{ x: sx, y: (r.y + prey.y) / 2 }, { x: sx, y: prey.y + (r.side ? 6 : -6) }] : [];
     mdOrder(S, r, way, prey.id); return;
   }
   if (!go && dn > 40) return;
@@ -100,7 +112,7 @@ function mdThink(S, r) {
 }
 function mdStep(S, dt) {
   if (S.over) return;
-  S.t += dt; var i, regs = S.regs;
+  S.t += dt; S.n = (S.n || 0) + 1; var i, regs = S.n % 2 ? S.regs : S.regs.slice().reverse(); // sıra değişir ki ilk vuran hep aynı taraf olmasın
   regs.forEach(function (r) {
     if (!mdAlive(r)) return;
     if (r.st === 'rout') { // kendi kenarına kaçar
