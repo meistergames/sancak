@@ -11,11 +11,12 @@ function wireMeydanSeg() {
 /* düşman saldırınca: sor ya da doğrudan savaş; done(true) savaş yapıldı, done(false) otomatik */
 function askDefence(a, d, done) {
   var G = B.G, s = fieldSides(G, a, d);
-  var row = function (us) { var col = us[0].f < 0 ? NEUTRAL_COL : FACTIONS[G.factions[us[0].f].id].col; return '<div class="mdq">' + us.map(function (u) { return '<div><div class="ufig sm">' + ART.figInline(figType(u), col) + '</div>' + hpBar(u.hp) + '</div>'; }).join('') + '</div>'; };
+  var row = function (us) { var col = us[0].f < 0 ? NEUTRAL_COL : FACTIONS[G.factions[us[0].f].id].col; return '<div class="mdq">' + us.map(function (u, i) { return (i === 1 ? '<i class="mdp">+</i>' : '') + '<div><div class="ufig sm">' + ART.figInline(figType(u), col) + '</div>' + hpBar(u.hp) + '</div>'; }).join('') + '</div>'; };
   if (meydanMode() === 2) { startMeydan(a, d, done); return; }
   SFX.turn();
   modal('<div class="mdask"><div class="eyebrow">' + (a.f >= 0 ? ART.flag(G.factions[a.f].id, 'fl mini') : '') + ' Saldırıya uğradın</div><h2>' + esc(a.f >= 0 ? factionName(G, a.f) : 'Tarafsız birlik') + '</h2>' + row(s.a) + '<div class="mdvs">' + I.sword + '</div>' + row(s.d) +
-    '<div class="row"><button class="btn ghost" id="mdAuto">Otomatik sonuç</button><button class="btn" id="mdGo">Savaşı yönet</button></div></div>');
+    (s.a.length + s.d.length > 2 ? '<small class="pvn">+ yönetirsen katılır</small>' : '') +
+    '<div class="row"><button class="btn ghost" id="mdGo">Savaşı yönet</button><button class="btn" id="mdAuto">Otomatik sonuç</button></div></div>');
   $('#mdAuto').onclick = function () { SFX.tap(); closeModal(); done(false); };
   $('#mdGo').onclick = function () { SFX.tap(); closeModal(); startMeydan(a, d, done); };
 }

@@ -347,7 +347,7 @@ function renderSettings() {
   $('#scr-set .wrap').innerHTML = '<div class="topbar"><h2>Ayarlar</h2></div>' +
     '<div class="card"><div class="setrow"><div><h3>Ses efektleri</h3><p class="muted">Nal, kılıç, ok, top</p></div><button class="switch' + (save.sound ? ' on' : '') + '" id="swSound" aria-label="Ses efektleri"></button></div>' +
     '<div class="setrow"><div><h3>Müzik</h3><p class="muted">Ud ve ney</p></div><button class="switch' + (save.music ? ' on' : '') + '" id="swMusic" aria-label="Müzik"></button></div></div>' +
-    '<div class="card"><h3>Meydan savaşı <span class="beta">deneme</span></h3><p class="muted">Orta Çağ’da, düz arazide saldırırken ve savunurken ordunu kendin yönetirsin.</p>' + meydanSeg() + '</div>' +
+    '<div class="card"><h3>Meydan savaşı <span class="beta">deneme</span></h3><p class="muted">Orta Çağ’da, düz arazide saldırırken ve savunurken ordunu kendin yönetirsin. Çarpışan iki birliğe komşu yaya, okçu ve atlılar da katılır, taraf başına en fazla 4 birlik.</p>' + meydanSeg() + '</div>' +
     '<div class="card"><div class="setrow"><div><h3>Oynayarak öğren</h3><p class="muted">Birkaç turluk başlangıç</p></div><button class="btn small ghost" id="tutAgain">Başla</button></div></div>' +
     '<div class="card"><h3>İlerlemeyi sil</h3><p class="muted">Yıldız, madalya, general rütbesi ve kayıtlı seferler gider.</p><div class="row" id="resetRow"><button class="btn small ghost" id="resetBtn">İlerlemeyi sil</button></div></div>' +
     '<p class="muted" id="verTap" style="text-align:center">Sürüm 0.9 · Harita: Natural Earth</p>';
@@ -667,11 +667,17 @@ function previewHTML() {
   if (marked(G, a, d)) tags += '<span class="tag good">' + I.sword + '+20%</span>';
   if (p.die) tags += '<span class="tag bad">' + I.skull + '</span>';
   tags += moraleTag(G, a) + moraleTag(G, d);
+  // yan birlikler yalnız "Savaşı yönet"te katılır
+  var fr = fieldReady(G, a, d), fs = fr ? fieldSides(G, a, d) : null, help = '';
+  if (fs && fs.a.length + fs.d.length > 2) {
+    var mini = function (us, col) { return '<div class="pvh">' + us.slice(1).map(function (u) { return '<div><div class="ufig">' + ART.figInline(figType(u), col) + '</div>' + hpBar(u.hp) + '</div>'; }).join('') + '</div>'; };
+    help = mini(fs.a, colA) + '<small class="pvn">Yönetirsen katılır</small>' + mini(fs.d, colD);
+  }
   return '<div class="pv"><div class="pvs"><div class="ufig sm">' + ART.figInline(figType(a), colA) + '</div>' + hpBar(a.hp, a.hp - p.back) + '</div>' +
     '<div class="vs">' + I.sword + tags + '</div>' +
-    '<div class="pvs"><div class="ufig sm">' + ART.figInline(figType(d), colD) + '</div>' + hpBar(d.hp, d.hp - p.dmg) + '</div>' +
-    (fieldReady(G, a, d) && meydanMode() === 1 ? '<div class="pvb two"><button class="ibtn" id="pvNo" aria-label="Vazgeç">✕</button><button class="btn ghost" id="pvGo">Otomatik sonuç</button><button class="btn" id="pvField">Savaşı yönet</button></div></div>' :
-    '<div class="pvb"><button class="ibtn" id="pvNo" aria-label="Vazgeç">✕</button><button class="btn" id="pvGo">' + I.sword + (fieldReady(G, a, d) ? ' Savaşı yönet' : ' Saldır') + '</button></div></div>');
+    '<div class="pvs"><div class="ufig sm">' + ART.figInline(figType(d), colD) + '</div>' + hpBar(d.hp, d.hp - p.dmg) + '</div>' + help +
+    (fr && meydanMode() === 1 ? '<div class="pvb two"><button class="ibtn" id="pvNo" aria-label="Vazgeç">✕</button><button class="btn ghost" id="pvField">Savaşı yönet</button><button class="btn" id="pvGo">Otomatik sonuç</button></div></div>' :
+    '<div class="pvb"><button class="ibtn" id="pvNo" aria-label="Vazgeç">✕</button><button class="btn" id="pvGo">' + I.sword + (fr ? ' Savaşı yönet' : ' Saldır') + '</button></div></div>');
 }
 function resTag(o) { return (o.gold ? I.coin + o.gold : '') + (o.food ? I.food + o.food : '') + (o.iron ? I.iron + o.iron : ''); }
 function costTag(g, i) { return '<span class="cost">' + I.coin + g + (i ? ' ' + I.iron + i : '') + '</span>'; }
@@ -960,7 +966,7 @@ function tapCell(ci) {
   var sel = B.sel ? unitById(G, B.sel) : null;
   // saldırı hedefi
   if (sel && u && B.targets.indexOf(u.id) >= 0) {
-    if (B.preview === u.id) { doAttack(); return; }
+    if (B.preview === u.id) { doAttack(meydanMode() === 2); return; }
     B.preview = u.id; SFX.sel(); renderPanel(); dirty = true; return;
   }
   // hareket
@@ -1658,6 +1664,14 @@ function render(now) {
       var u = unitById(G, id); if (!u) return; var p = w2s(G.cells[u.c].x, G.cells[u.c].y);
       ctx.beginPath(); ctx.arc(p.x, p.y, s * 0.8, 0, 7); ctx.strokeStyle = B.preview === id ? '#ffdf6b' : '#ff4a3d'; ctx.lineWidth = Math.max(3, s * 0.1); ctx.setLineDash([s * 0.25, s * 0.12]); ctx.stroke(); ctx.setLineDash([]);
     });
+  }
+  // savaşı yönetirsen katılacak yan birlikler
+  if (B.preview && B.phase === 'player') {
+    var pa = unitById(G, B.sel), pd = unitById(G, B.preview);
+    if (pa && pd && fieldReady(G, pa, pd)) { var fsd = fieldSides(G, pa, pd); [[fsd.a, '#8fe07c'], [fsd.d, '#ff4a3d']].forEach(function (q) { q[0].slice(1).forEach(function (u) {
+      var p = w2s(G.cells[u.c].x, G.cells[u.c].y), lw = Math.max(3, s * 0.1);
+      ctx.beginPath(); ctx.arc(p.x, p.y, s * 0.8, 0, 7); ctx.strokeStyle = 'rgba(20,30,45,.6)'; ctx.lineWidth = lw + 3; ctx.stroke(); ctx.strokeStyle = q[1]; ctx.lineWidth = lw; ctx.stroke();
+    }); }); }
   }
   // birlikler
   var units = G.units.slice().sort(function (a, b) { return G.cells[a.c].y - G.cells[b.c].y; });
