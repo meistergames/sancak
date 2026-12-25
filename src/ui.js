@@ -1631,7 +1631,7 @@ function render(now) {
   vis.forEach(function (v) {
     var c = v[0], p = v[1];
     if (c.t === 3 || c.t === 4) {
-      var im = ART.bImg(c.t === 3 ? 'city' : 'castle', c.lv, culture(G, c), G.era), wd = s * (c.t === 3 ? 2.15 : 1.95), ht = wd * 0.75;
+      var im = ART.bImg(c.t === 3 ? 'city' : 'castle', c.lv, culture(G, c), G.era), wd = s * (c.t === 3 ? 2.35 : 2.1), ht = wd * 0.75;
       var occupied = !!unitAt(G, c.i);
       var by = occupied ? p.y - s * 1.12 : p.y - ht * 0.62;
       if (im.complete) ctx.drawImage(im, p.x - wd / 2, by, wd, ht);
@@ -1731,12 +1731,12 @@ function drawUnit(u, now) {
   if (p.x < -s * 2 || p.x > W + s * 2 || p.y < -s * 2 || p.y > H + s * 2) return;
   var col = u.f < 0 ? NEUTRAL_COL : FACTIONS[G.factions[u.f].id].col;
   var cell = G.cells[u.c], onBuild = !u.ghost && (cell.t === 3 || cell.t === 4) && !B.anim.some(function (a) { return a.k === 'move' && a.u === u.id; });
-  var size = s * (onBuild ? 1.4 : 1.65), cy = p.y + (onBuild ? s * 0.22 : 0);
+  var size = s * (onBuild ? 1.12 : 1.65), cy = p.y + (onBuild ? s * 0.34 : 0); // şehirdeki birlik önde ve küçük durur ki şehir görünsün
   var alpha = 1, dx = 0;
   if (u.ghost) { var k = Math.max(0, Math.min(1, (now - u.ghost.t0) / u.ghost.dur)); alpha = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45; }
   B.anim.forEach(function (a) {
     if (a.k !== 'atk') return; var k = Math.max(0, Math.min(1, (now - a.t0) / a.dur));
-    if ((a.e.a === u.id || -a.e.a === u.id) && !a.e.ranged && !a.e.naval) { var A = G.cells[a.e.ac], D = G.cells[a.e.dc]; var lunge = Math.sin(Math.min(1, k / 0.6) * Math.PI) * 0.35; pos = { x: A.x + (D.x - A.x) * lunge, y: A.y + (D.y - A.y) * lunge }; p = w2s(pos.x, pos.y); cy = p.y + (onBuild ? s * 0.2 : 0); }
+    if ((a.e.a === u.id || -a.e.a === u.id) && !a.e.ranged && !a.e.naval) { var A = G.cells[a.e.ac], D = G.cells[a.e.dc]; var lunge = Math.sin(Math.min(1, k / 0.6) * Math.PI) * 0.35; pos = { x: A.x + (D.x - A.x) * lunge, y: A.y + (D.y - A.y) * lunge }; p = w2s(pos.x, pos.y); cy = p.y + (onBuild ? s * 0.34 : 0); }
     if ((a.e.d === u.id || -a.e.d === u.id) && k > 0.5 && k < 0.8) dx = Math.sin(k * 60) * s * 0.06;
   });
   var mine = u.f === G.player, done = mine && !u.ghost && B.phase === 'player' && !UT[u.type].tower && !hasMoves(u);
