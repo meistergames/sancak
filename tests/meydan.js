@@ -1,6 +1,6 @@
 // Meydan savaşı hızlı denemesi: node tests/meydan.js  (süre, kayıp ve tür üstünlükleri)
 const fs = require('fs'), vm = require('vm'), p = __dirname + '/../src/';
-const ctx = { module: { exports: {} }, console, Math }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(p + 'engine.js', 'utf8') + '\n' + fs.readFileSync(p + 'meydan.js', 'utf8'), ctx);
+const ctx = { module: { exports: {} }, console, Math }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(p + 'engine.js', 'utf8') + '\n' + fs.readFileSync(p + 'meydan.js', 'utf8') + '\n' + fs.readFileSync(p + 'kusatma.js', 'utf8'), ctx);
 const E = ctx.module.exports, MD = E.MD, M = JSON.parse(fs.readFileSync(p + 'maps.json', 'utf8')); E.setMaps(M);
 const assert = require('assert');
 function setup(mine, theirs, att, hpT) {
@@ -21,4 +21,9 @@ assert(run(['kilic'], ['atli'], N).w > 0.7, 'mızrak atlıyı durdurmalı'); ass
 { const q = run(['okcu'], ['atli'], N); assert(q.w < 0.35 && q.lost[1] > 0.15, 'atlı okçuyu yener ama yolda kayıp verir'); assert(run(['okcu'], ['atli'], N, undefined, 50).w > 0.6, 'yarı güçteki atlı tam okçuyu ezememeli'); }
 { const q = run(['kilic'], ['kilic'], N, 0).w; assert(q < 0.6 && q > 0.05, 'eşit güçte savunan hafif üstün, ama sonuç baştan belli değil'); } run(['kilic', 'okcu', 'atli'], ['kilic', 'okcu', 'atli'], N); run(['kilic', 'kilic', 'okcu', 'atli'], ['kilic', 'kilic', 'okcu', 'atli'], N); run(['kilic', 'okcu'], ['kilic', 'atli', 'atli'], N);
 { const X = setup(['atli', 'kilic'], ['okcu'], 0), S = MD.create(X.G, X.a, X.d, E.rng(5)); S.auto = true; while (!S.over) MD.step(S, 1 / 30); const r = MD.result(S); E.applyField(X.G, X.a, X.d, r); r.units.forEach(q => { const u = X.G.units.find(z => z.id === q.id); assert(q.hp ? u && u.hp === q.hp : !u, 'can haritaya dönmeli'); }); JSON.stringify(X.G); }
+// kuşatma: sur işe yarar, üstünlük ya da mancınık aşar, kazanan şehre girer
+function siege(mine, theirs, lv, seed, att) { const X = setup(mine, theirs, att), c = X.G.cells[X.d.c]; c.t = 3; c.lv = lv; c.f = X.d.f; const S = MD.create(X.G, X.a, X.d, E.rng(seed * 7)); S.auto = true; while (!S.over) { MD.step(S, 1 / 30); S.ev.length = 0; } return { X, S, r: MD.result(S), c }; }
+function sieges(a, d, lv) { let w = 0; for (let s = 1; s <= 16; s++) { const at = s % 2, o = at ? siege(d, a, lv, s, 1) : siege(a, d, lv, s, 0), won = o.r.win === at; if (won) w++; const af = o.X.a.f; E.applyField(o.X.G, o.X.a, o.X.d, o.r); assert((o.c.f === af) === won, 'kazanan şehre girer, kaybeden giremez'); o.X.G.units.forEach(u => assert(o.X.G.units.filter(v => v.c === u.c).length === 1 && u.hp > 0, 'hücrede tek birlik')); JSON.stringify(o.X.G); } console.log((a + ' → ' + d + ' sv' + lv).padEnd(58), 'şehir düştü', Math.round(w / 16 * 100) + '%'); return w / 16; }
+assert(sieges(['kilic'], ['kilic'], 3) < 0.2, 'eşit güç suru aşamaz'); assert(sieges(['kilic', 'kilic'], ['kilic'], 1) > 0.8, 'iki kat güç aşar'); assert(sieges(['kilic', 'okcu', 'ozel'], ['kilic', 'okcu'], 3) > 0.7, 'mancınık gedik açar'); assert(sieges(['kilic', 'kilic'], ['kilic', 'okcu'], 3) < 0.3, 'okçulu sur dayanır');
+{ const X = setup(['atli'], ['okcu'], 0); X.G.cells[X.d.c].t = 3; assert(!E.fieldOk(X.G, X.a, X.d), 'yalnız atlıyla kuşatma yönetilmez'); }
 console.log('MEYDAN TAMAM');

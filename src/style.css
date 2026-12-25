@@ -773,3 +773,5 @@ p.bad { color: #ff8a6a; }
 .pvn { font: 600 12px/1.2 var(--f-num); color: var(--muted); text-align: center; max-width: 76px; } .mdask .pvn { display: block; max-width: none; margin-top: 10px; }
 .mdq .mdp { align-self: center; font: 700 20px var(--f-num); color: var(--muted); } .mdq:has(> :nth-child(5)) { gap: 6px; } .mdq:has(> :nth-child(5)) > div { width: 56px; }
 .pvh .hpb span, .pvh .hpb b, .pvh .hpb em { display: none; }
+
+.mdask .row > .btn { padding-left: 6px; padding-right: 6px; font-size: 15px; white-space: nowrap; }

@@ -347,7 +347,7 @@ function renderSettings() {
   $('#scr-set .wrap').innerHTML = '<div class="topbar"><h2>Ayarlar</h2></div>' +
     '<div class="card"><div class="setrow"><div><h3>Ses efektleri</h3><p class="muted">Nal, kılıç, ok, top</p></div><button class="switch' + (save.sound ? ' on' : '') + '" id="swSound" aria-label="Ses efektleri"></button></div>' +
     '<div class="setrow"><div><h3>Müzik</h3><p class="muted">Ud ve ney</p></div><button class="switch' + (save.music ? ' on' : '') + '" id="swMusic" aria-label="Müzik"></button></div></div>' +
-    '<div class="card"><h3>Meydan savaşı <span class="beta">deneme</span></h3><p class="muted">Orta Çağ’da, düz arazide saldırırken ve savunurken ordunu kendin yönetirsin. Çarpışan iki birliğe komşu yaya, okçu ve atlılar da katılır, taraf başına en fazla 4 birlik.</p>' + meydanSeg() + '</div>' +
+    '<div class="card"><h3>Meydan savaşı <span class="beta">deneme</span></h3><p class="muted">Orta Çağ’da, düz arazide ve şehir kuşatmalarında ordunu kendin yönetirsin. Çarpışan iki birliğe komşu yaya, okçu ve atlılar da katılır, taraf başına en fazla 4 birlik.</p>' + meydanSeg() + '</div>' +
     '<div class="card"><div class="setrow"><div><h3>Oynayarak öğren</h3><p class="muted">Birkaç turluk başlangıç</p></div><button class="btn small ghost" id="tutAgain">Başla</button></div></div>' +
     '<div class="card"><h3>İlerlemeyi sil</h3><p class="muted">Yıldız, madalya, general rütbesi ve kayıtlı seferler gider.</p><div class="row" id="resetRow"><button class="btn small ghost" id="resetBtn">İlerlemeyi sil</button></div></div>' +
     '<p class="muted" id="verTap" style="text-align:center">Sürüm 0.9 · Harita: Natural Earth</p>';
@@ -676,8 +676,8 @@ function previewHTML() {
   return '<div class="pv"><div class="pvs"><div class="ufig sm">' + ART.figInline(figType(a), colA) + '</div>' + hpBar(a.hp, a.hp - p.back) + '</div>' +
     '<div class="vs">' + I.sword + tags + '</div>' +
     '<div class="pvs"><div class="ufig sm">' + ART.figInline(figType(d), colD) + '</div>' + hpBar(d.hp, d.hp - p.dmg) + '</div>' + help +
-    (fr && meydanMode() === 1 ? '<div class="pvb two"><button class="ibtn" id="pvNo" aria-label="Vazgeç">✕</button><button class="btn ghost" id="pvField">Savaşı yönet</button><button class="btn" id="pvGo">Otomatik sonuç</button></div></div>' :
-    '<div class="pvb"><button class="ibtn" id="pvNo" aria-label="Vazgeç">✕</button><button class="btn" id="pvGo">' + I.sword + (fr ? ' Savaşı yönet' : ' Saldır') + '</button></div></div>');
+    (fr && meydanMode() === 1 ? '<div class="pvb two"><button class="ibtn" id="pvNo" aria-label="Vazgeç">✕</button><button class="btn ghost" id="pvField">' + (siegeOf(G, d) ? 'Kuşatmayı yönet' : 'Savaşı yönet') + '</button><button class="btn" id="pvGo">Otomatik sonuç</button></div></div>' :
+    '<div class="pvb"><button class="ibtn" id="pvNo" aria-label="Vazgeç">✕</button><button class="btn" id="pvGo">' + I.sword + (fr ? (siegeOf(G, d) ? ' Kuşatmayı yönet' : ' Savaşı yönet') : ' Saldır') + '</button></div></div>');
 }
 function resTag(o) { return (o.gold ? I.coin + o.gold : '') + (o.food ? I.food + o.food : '') + (o.iron ? I.iron + o.iron : ''); }
 function costTag(g, i) { return '<span class="cost">' + I.coin + g + (i ? ' ' + I.iron + i : '') + '</span>'; }

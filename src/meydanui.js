@@ -16,7 +16,7 @@ function askDefence(a, d, done) {
   SFX.turn();
   modal('<div class="mdask"><div class="eyebrow">' + (a.f >= 0 ? ART.flag(G.factions[a.f].id, 'fl mini') : '') + ' Saldırıya uğradın</div><h2>' + esc(a.f >= 0 ? factionName(G, a.f) : 'Tarafsız birlik') + '</h2>' + row(s.a) + '<div class="mdvs">' + I.sword + '</div>' + row(s.d) +
     (s.a.length + s.d.length > 2 ? '<small class="pvn">+ yönetirsen katılır</small>' : '') +
-    '<div class="row"><button class="btn ghost" id="mdGo">Savaşı yönet</button><button class="btn" id="mdAuto">Otomatik sonuç</button></div></div>');
+    '<div class="row"><button class="btn ghost" id="mdGo">' + (siegeOf(G, d) ? 'Kuşatmayı yönet' : 'Savaşı yönet') + '</button><button class="btn" id="mdAuto">Otomatik sonuç</button></div></div>');
   $('#mdAuto').onclick = function () { SFX.tap(); closeModal(); done(false); };
   $('#mdGo').onclick = function () { SFX.tap(); closeModal(); startMeydan(a, d, done); };
 }
@@ -26,9 +26,10 @@ var MD_SPR = {};
 function mdShade(hex, f) { var n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { return Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)); }); return 'rgb(' + c.join(',') + ')'; }
 function mdSprite(type, col, up, fr, px) {
   var key = type + col + (up ? 'u' : 'd') + fr + '@' + px.toFixed(2); if (MD_SPR[key]) return MD_SPR[key];
-  var horse = type === 'atli', w = horse ? 7.4 : 5.6, h = horse ? 8.6 : 7.4, cv = document.createElement('canvas');
+  var horse = type === 'atli', w = type === 'ozel' ? 10.4 : horse ? 7.4 : 5.6, h = type === 'ozel' ? 10 : horse ? 8.6 : 7.4, cv = document.createElement('canvas');
   cv.width = Math.ceil(w * px); cv.height = Math.ceil(h * px);
   var c = cv.getContext('2d'); c.scale(px, px); c.translate(w / 2, h - 0.7); c.lineCap = 'round'; c.lineJoin = 'round';
+  if (type === 'ozel') { kuCatapult(c, up, fr === 3, col); cv.ox = w / 2; cv.oy = h - 0.7; cv.w = w; cv.h = h; return MD_SPR[key] = cv; }
   var OUT = '#1a130d', dk = mdShade(col, -0.45), lt = mdShade(col, 0.35), sw = [0, 0.55, -0.55, 0][fr], hit = fr === 3;
   var line = function (x1, y1, x2, y2, s, lw) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.strokeStyle = s; c.lineWidth = lw; c.stroke(); };
   var el = function (x, y, rx, ry, f, o) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); if (o) { c.strokeStyle = OUT; c.lineWidth = 0.34; c.stroke(); } c.fillStyle = f; c.fill(); };
@@ -81,10 +82,10 @@ function startMeydan(a, d, done) {
   root.id = 'meydan';
   root.innerHTML = '<canvas id="mdCv"></canvas><div class="mdtop"><button class="hbtn" id="mdFlee" aria-label="Geri çekil">' + I.flag + '</button><div class="mdbal">' + ART.flag(G.factions[P].id, 'fl mini') + '<span class="mdbar"><i id="mdBal"></i></span>' + (foeF < 0 ? '' : ART.flag(G.factions[foeF].id, 'fl mini')) + '<b id="mdClock"></b></div>' +
     '<button class="hbtn" id="mdSpeed">1×</button><button class="hbtn" id="mdPause" aria-label="Duraklat">❚❚</button></div><div class="mdmsg" id="mdMsg" hidden></div>' +
-    '<div class="mdstart" id="mdStart"><p>Birliğine dokun, parmağınla yolunu çiz. Yol düşmanda biterse saldırır.</p><button class="btn" id="mdBegin">Savaşı başlat</button></div><div class="mdcards" id="mdCards"></div>';
+    '<div class="mdstart" id="mdStart"><p>' + (S.wall ? kuTip(S) : 'Birliğine dokun, parmağınla yolunu çiz. Yol düşmanda biterse saldırır.') + '</p><button class="btn" id="mdBegin">Savaşı başlat</button></div><div class="mdcards" id="mdCards"></div>';
   $('#app').appendChild(root);
   MDU = { S: S, G: G, a: a, d: d, done: done, root: root, cols: cols, pause: true, begun: false, speed: 1, acc: 0, last: 0, sel: 0, drag: null, sol: {}, fx: [], snd: {}, msgT: 0, bal0: 0 };
-  S.regs.forEach(function (r) { MDU.sol[r.id] = []; var n = Math.ceil(r.men); for (var i = 0; i < n; i++) { var s = mdSlot(r, i, n); MDU.sol[r.id].push({ x: s.x, y: s.y, j: Math.random(), k: Math.random() }); } });
+  S.regs.forEach(function (r) { MDU.sol[r.id] = []; var n = mdCount(r); for (var i = 0; i < n; i++) { var s = mdSlot(r, i, n); MDU.sol[r.id].push({ x: s.x, y: s.y, j: Math.random(), k: Math.random() }); } });
   mdResize(); mdCards();
   $('#mdPause').onclick = function () { SFX.tap(); if (!MDU.begun) { mdBegin(); return; } MDU.pause = !MDU.pause; mdBtns(); };
   $('#mdSpeed').onclick = function () { SFX.tap(); MDU.speed = MDU.speed === 1 ? 2 : MDU.speed === 2 ? 4 : 1; mdBtns(); };
@@ -103,8 +104,11 @@ function mdBegin() { SFX.tap(); MDU.begun = true; MDU.pause = false; $('#mdStart
 function mdBtns() { $('#mdPause').textContent = MDU.pause ? '▶' : '❚❚'; $('#mdPause').classList.toggle('on', MDU.pause); $('#mdSpeed').textContent = MDU.speed + '×'; }
 function mdSay(t, bad) { var m = $('#mdMsg'); m.textContent = t; m.className = 'mdmsg' + (bad ? ' bad' : ''); m.hidden = false; clearTimeout(MDU.msgT); MDU.msgT = setTimeout(function () { m.hidden = true; }, 1900); }
 
-/* sıradaki askerin yeri: birlik yönüne dik saflar */
+function mdCount(r) { return Math.ceil((r.men - 0.001) / (r.type === 'ozel' ? 10 : 1)); } // mancınık: 10 asker bir makine
+/* sıradaki askerin yeri: birlik yönüne dik saflar; surda iki sıra yan yana */
 function mdSlot(r, i, n) {
+  if (kuOnWall(MDU.S, r)) { var L = Math.ceil(n / 2), o = MDU.S.wall.o; return { x: r.x + ((i % L) - (L - 1) / 2) * 1.35 + (i < L ? 0 : 0.6), y: r.y - o * (i < L ? 0 : 1.1) }; }
+  if (r.type === 'ozel') return { x: r.x + (i - (n - 1) / 2) * 9.5, y: r.y + (i % 2) * 2 };
   var horse = r.type === 'atli', per = Math.min(n, MD_T[r.type].w), row = Math.floor(i / per), inRow = Math.min(per, n - row * per);
   var gx = horse ? 2.5 : 1.95, gy = horse ? 3.1 : 2.3, rows = Math.ceil(n / per), side = ((i % per) - (inRow - 1) / 2) * gx, dep = ((rows - 1) / 2 - row) * gy;
   var c = Math.cos(r.face), s = Math.sin(r.face);
@@ -143,6 +147,7 @@ function mdGround() {
     c.beginPath(); c.ellipse(p.x + q * 0.3, p.y, q * 1.1, q * 0.45, 0, 0, 7); c.fillStyle = 'rgba(16,24,8,.35)'; c.fill();
     [[0, -0.9, 1, '#2f4a22'], [-0.35, -1.35, 0.75, '#416130'], [0.3, -1.5, 0.65, '#4d7038'], [-0.3, -1.75, 0.42, '#6d8f4a']].forEach(function (b) { c.beginPath(); c.arc(p.x + b[0] * q, p.y + b[1] * q, b[2] * q, 0, 7); c.fillStyle = b[3]; c.fill(); });
   }
+  if (S.wall) kuCity(c);
   (u.dead || []).forEach(function (b) { mdCorpse(b); });
 }
 function mdCorpse(b) {
@@ -153,7 +158,7 @@ function mdCorpse(b) {
 }
 
 /* ---------- dokunma ---------- */
-function mdHitReg(q, side, rad) { var best = null; MDU.S.regs.forEach(function (r) { if ((side !== undefined && r.side !== side) || !mdUp(r)) return; var L = Math.hypot(r.x - q.x, (r.y - 1.5 - q.y) * 0.85); if (L < rad && (!best || L < best.L)) best = { r: r, L: L }; }); return best && best.r; }
+function mdHitReg(q, side, rad) { var best = null; MDU.S.regs.forEach(function (r) { if ((side !== undefined && r.side !== side) || !mdUp(r)) return; var L = Math.hypot(r.x - q.x, (r.y - 1.5 - (kuOnWall(MDU.S, r) ? KU_H : 0) - q.y) * 0.85); if (L < rad && (!best || L < best.L)) best = { r: r, L: L }; }); return best && best.r; }
 function mdEvt(e) { var b = $('#mdCv').getBoundingClientRect(); return mdInv(e.clientX - b.left, e.clientY - b.top); }
 function mdDown(e) {
   if (!MDU || MDU.S.over || MDU.drag) return; e.preventDefault();
@@ -174,6 +179,7 @@ function mdUpP(e) {
   var q = mdEvt(e), foe = mdHitReg(q, 1, 12), way = D.moved && D.own ? D.pts.slice() : [];
   if (foe) { way = way.filter(function (p) { return Math.hypot(p.x - foe.x, p.y - foe.y) > 14; }); mdOrder(MDU.S, r, r.rng && r.ammo > 0 && way.length < 4 ? [] : way, foe.id); MDU.fx.push({ k: 'ring', r: foe.id, t: 0, col: '#ff7a5c' }); }
   else { way.push({ x: Math.max(5, Math.min(MW - 5, q.x)), y: Math.max(5, Math.min(MH - 5, q.y)) }); mdOrder(MDU.S, r, way, 0); }
+  var W = MDU.S.wall; if (W && r.type !== 'kilic' && !r.in && MDU.S.att === 0 && kuNearOpen(MDU.S, r) === null && kuQ(MDU.S, foe ? foe.y : q.y) < 4 && !(foe && r.rng)) mdSay('Önce kapı ya da gedik açılmalı', true);
   SFX.tap();
 }
 
@@ -198,8 +204,15 @@ function mdEvents(ts) {
     else if (e.t === 'stop') { SFX.hit(); u.fx.push({ k: 'dust', x: e.r.x, y: e.r.y, t: 0 }); mdSay(mine ? 'Atlın mızraklara çarptı' : 'Mızraklar atlıyı durdurdu', mine); }
     else if (e.t === 'rout') { (mine ? SFX.lost : SFX.turn)(); mdSay(mine ? nm + ' birliğin kaçıyor!' : 'Düşman ' + nm.toLocaleLowerCase('tr') + ' birliği bozuldu', mine); }
     else if (e.t === 'dead') { SFX.kill(); mdSay(mine ? nm + ' birliğin yok oldu' : 'Düşman ' + nm.toLocaleLowerCase('tr') + ' birliği yok oldu', mine); }
+    else if (e.t === 'gate') { SFX.kill(); u.fx.push({ k: 'dust', x: S.wall.gate.x, y: S.wall.y, t: 0 }); u.shake = 0.3; mdSay(mine ? 'Kapı kırıldı!' : 'Kapıyı kırdılar!', !mine); }
+    else if (e.t === 'breach') { SFX.kill(); u.fx.push({ k: 'dust', x: S.wall.brk.x, y: S.wall.y, t: 0 }); u.shake = 0.5; mdSay(mine ? 'Surda gedik açıldı!' : 'Surda gedik açtılar!', !mine); }
+    else if (e.t === 'over') { SFX.turn(); mdSay(mine ? 'Surları aştın' : 'Surları aştılar', !mine); }
+    else if (e.t === 'rock') { SFX.arrow(); e.r.shotT = S.t; }
+    else if (e.t === 'thud') { once('thud', 300, SFX.hit); u.fx.push({ k: 'dust', x: e.x, y: e.y, t: 0.25 }); }
+    else if (e.t === 'stone') u.fx.push({ k: 'stone', x: e.r.x + (Math.random() - 0.5) * 12, y: e.r.y, x2: e.x + (Math.random() - 0.5) * 8, y2: e.y, t: 0 });
     else if (e.t === 'gen') { SFX.lost(); mdSay(e.r.gen.name + ' yaralandı', mine); }
   });
+  if (S.regs.some(function (r) { return mdUp(r) && r.ram; })) once('ram', 1100, SFX.hit);
   if (S.regs.some(function (r) { return mdUp(r) && r.foe; })) once('clash', 850, SFX.hit);
   if (S.regs.some(function (r) { return r.type === 'atli' && r.moving && mdAlive(r); })) once('gallop', 1500, function () { AUDIO.play('gallop'); });
   else if (S.regs.some(function (r) { return r.moving && mdAlive(r); })) once('step', 1300, SFX.step);
@@ -207,7 +220,7 @@ function mdEvents(ts) {
 function mdSoldiers(dt) {
   var u = MDU; u.dead = u.dead || [];
   u.S.regs.forEach(function (r) {
-    var L = u.sol[r.id], n = Math.ceil(r.men - 0.001), foe = r.foe ? mdGet(u.S, r.foe) : null;
+    var L = u.sol[r.id], n = mdCount(r), foe = r.foe ? mdGet(u.S, r.foe) : null;
     if (r.st === 'gone' && r.fled) { L.length = 0; return; }
     while (L.length > n) { // önce ön saftakiler düşer
       var i = Math.floor(Math.random() * Math.min(L.length, MD_T[r.type].w + 3)), s = L.splice(i, 1)[0], b = { x: s.x, y: s.y, a: Math.random() * 6.3, col: u.cols[r.side], h: r.type === 'atli' && Math.random() < 0.6 }; u.dead.push(b); mdCorpse(b);
@@ -238,29 +251,35 @@ function mdDraw(T, dt) {
     }
   });
   var D = u.drag; if (D && D.moved) { var r0 = mdGet(S, D.id), f0 = mdHitReg(D.q, 1, 12); if (r0) { var s0 = mdP(r0.x, r0.y); c.beginPath(); c.moveTo(s0.x, s0.y); if (D.own) D.pts.forEach(function (w) { var q = mdP(w.x, w.y); c.lineTo(q.x, q.y); }); var e0 = f0 ? mdP(f0.x, f0.y) : mdP(D.q.x, D.q.y); c.lineTo(e0.x, e0.y); c.strokeStyle = f0 ? '#ff7a5c' : '#fff'; c.lineWidth = 3.5; c.lineJoin = 'round'; c.stroke(); c.beginPath(); c.arc(e0.x, e0.y, f0 ? 20 : 8, 0, 7); c.stroke(); } }
+  var W = S.wall, KL = W ? kuLayers() : null; if (W) { if (!W.side) c.globalAlpha = 1; }
   // askerler: derinliğe göre sıralı
-  var all = []; S.regs.forEach(function (r) { if (!mdAlive(r)) return; u.sol[r.id].forEach(function (s) { all.push([s, r]); }); }); all.sort(function (a, b) { return a[0].y - b[0].y; });
+  var all = []; S.regs.forEach(function (r) { if (!mdAlive(r)) return; var ow = W && kuOnWall(S, r); u.sol[r.id].forEach(function (s) { all.push([s, r, ow ? W.y + (s.y - W.y) * 0.01 + 1.5 : s.y]); }); });
+  if (W) { S.regs.forEach(function (r) { if (mdUp(r) && r.climb > 0) all.push([null, r, W.y + W.o * 3.6, 'm']); }); all.push([null, null, W.y + 1.3, W.side ? 'b' : 't'], [null, null, W.side ? W.y + 1.8 : W.y + 1.35, W.side ? 't' : 'b']); if (mdP(0, W.flag.y)) all.push([null, null, W.flag.y, 'f']); }
+  all.sort(function (a, b) { return a[2] - b[2]; });
   for (var i = 0; i < all.length; i++) {
+    if (all[i][3]) { var z3 = all[i][3]; if (z3 === 'b') kuDrawLayer(c, KL.body); else if (z3 === 't') kuDrawLayer(c, KL.mer); else if (z3 === 'm') kuLadder(c, all[i][1]); else kuMarks(c, T); continue; }
     var s = all[i][0], r = all[i][1], up = Math.sin(r.face) < 0.15, fr = 0;
-    if (s.go || r.moving) fr = 1 + (Math.floor(T * (r.type === 'atli' ? 9 : 6) + s.j * 2) % 2); else if (r.foe && !u.pause && (T * 1.6 + s.j * 5) % 1 < 0.4) fr = 3; else if (r.shoot && r.vol < 0.9) fr = 3;
-    var im = mdSprite(r.type, u.cols[r.side], up, fr, k * dpr), z = mdP(s.x, s.y); c.drawImage(im, z.x - im.ox * k, z.y - im.oy * k, im.w * k, im.h * k);
+    if (s.go || r.moving) fr = 1 + (Math.floor(T * (r.type === 'atli' ? 9 : 6) + s.j * 2) % 2); else if (r.type === 'ozel') fr = r.shotT !== undefined && S.t - r.shotT < 0.7 ? 3 : 0; else if ((r.foe || r.ram) && !u.pause && (T * 1.6 + s.j * 5) % 1 < 0.4) fr = 3; else if (r.shoot && r.vol < 0.9) fr = 3;
+    var im = mdSprite(r.type, u.cols[r.side], up, fr, k * dpr), z = mdP(s.x, s.y); if (W) { z.y -= kuLift(r); if (r.climb > 0 && u.sol[r.id].indexOf(s) < 9) { var li = u.sol[r.id].indexOf(s), lp = (r.climb * 2.2 + li * 0.33) % 1, la = mdP(r.x + (li % 3 - 1) * 5, W.y + W.o * (4.2 - 3.4 * lp)); z.x = la.x; z.y = la.y - (KU_H + 1) * lp * k; } }
+    c.drawImage(im, z.x - im.ox * k, z.y - im.oy * k, im.w * k, im.h * k);
   }
   // oklar
   c.lineWidth = Math.max(1, 0.24 * k); S.arrows.forEach(function (w) {
-    var f = w.t / w.T; for (var j = 0; j < 9; j++) {
+    var f = w.t / w.T; if (w.rock) { for (var jr = 0; jr < 3; jr++) { var gr = Math.min(1, f + jr * 0.03), rp = mdP(w.x + (jr - 1) * 9 * (1 - gr) + (w.x2 - w.x) * gr, w.y + (w.y2 - w.y) * gr), rh = Math.sin(gr * Math.PI) * 34 * k + (w.d ? 0 : gr * 4 * k); kuEl(c, rp.x, rp.y, 1.1 * k, 0.5 * k, 'rgba(10,10,6,.25)'); kuEl(c, rp.x, rp.y - rh, 1.05 * k, 1.05 * k, '#2a251c'); kuEl(c, rp.x - 0.2 * k, rp.y - rh - 0.2 * k, 0.75 * k, 0.75 * k, '#8f897a'); } return; } for (var j = 0; j < 9; j++) {
       var g = f + (j % 3) * 0.03; if (g >= 1) continue; var ox = ((j * 37) % 17 - 8), oy = ((j * 53) % 9 - 4), a = mdP(w.x + (w.x2 - w.x) * g + ox, w.y + (w.y2 - w.y) * g + oy), h = Math.sin(g * Math.PI) * 17 * k, g2 = g + 0.035, b = mdP(w.x + (w.x2 - w.x) * g2 + ox, w.y + (w.y2 - w.y) * g2 + oy), h2 = Math.sin(Math.min(1, g2) * Math.PI) * 17 * k;
       c.beginPath(); c.moveTo(a.x, a.y - h); c.lineTo(b.x, b.y - h2); c.strokeStyle = j % 2 ? '#2a1d10' : '#5a4022'; c.stroke();
     }
   });
   // efektler
   u.fx = u.fx.filter(function (e) {
-    e.t += dt; if (e.k === 'dust') { if (e.t > 0.8) return false; for (var j = 0; j < 9; j++) { var a = j * 0.7, d = e.t * 14, p = mdP(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d); c.beginPath(); c.arc(p.x, p.y, (1.4 + e.t * 3) * k, 0, 7); c.fillStyle = 'rgba(214,196,150,' + (0.4 * (1 - e.t / 0.8)).toFixed(2) + ')'; c.fill(); } }
+    e.t += dt; if (e.k === 'stone') { var sf = e.t / 0.45; if (sf >= 1) return false; var sp = mdP(e.x + (e.x2 - e.x) * sf, e.y + (e.y2 - e.y) * sf); kuEl(c, sp.x, sp.y - (KU_H + 4) * (1 - sf * sf) * k, 0.7 * k, 0.7 * k, '#6f695c'); return true; }
+    if (e.k === 'dust') { if (e.t > 0.8) return false; for (var j = 0; j < 9; j++) { var a = j * 0.7, d = e.t * 14, p = mdP(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d); c.beginPath(); c.arc(p.x, p.y, (1.4 + e.t * 3) * k, 0, 7); c.fillStyle = 'rgba(214,196,150,' + (0.4 * (1 - e.t / 0.8)).toFixed(2) + ')'; c.fill(); } }
     else { if (e.t > 0.5) return false; var r = mdGet(S, e.r), q = mdP(r.x, r.y); c.beginPath(); c.ellipse(q.x, q.y, (16 - e.t * 10) * k, (11 - e.t * 7) * k, 0, 0, 7); c.strokeStyle = e.col; c.lineWidth = 3; c.stroke(); }
     return true;
   });
   // sancak ve moral
   S.regs.forEach(function (r) {
-    if (!mdAlive(r)) return; var p = mdP(r.x, r.y), w = 30, x = p.x - w / 2, y = Math.max(62, p.y - (r.type === 'atli' ? 11.5 : 9.5) * k), m = Math.max(0, r.mor) / 100;
+    if (!mdAlive(r)) return; var p = mdP(r.x, r.y), w = 30; p.y -= W ? kuLift(r) : 0; var x = p.x - w / 2, y = Math.max(62, p.y - (r.type === 'atli' ? 11.5 : 9.5) * k), m = Math.max(0, r.mor) / 100;
     if (r.st === 'rout') { c.fillStyle = '#fff'; c.fillRect(p.x - 1, y - 12, 2, 16); c.beginPath(); c.moveTo(p.x, y - 12); c.lineTo(p.x + 13, y - 9 + Math.sin(T * 9) * 2); c.lineTo(p.x, y - 4); c.fill(); return; }
     c.fillStyle = 'rgba(14,16,20,.82)'; c.fillRect(x - 1.5, y - 1.5, w + 3, 9); c.fillStyle = r.side ? '#e0684f' : '#8fd07c'; c.fillRect(x, y, w * r.men / MD_MEN, 3.2); c.fillStyle = m > 0.55 ? '#f2d27a' : m > 0.28 ? '#f0953a' : '#ff4b3a'; if (m > 0.28 || Math.floor(T * 5) % 2) c.fillRect(x, y + 4, w * m, 2);
     if (r.gen && !r.hurt) { c.font = '700 13px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffe08a'; c.strokeStyle = '#1a130d'; c.lineWidth = 3; c.strokeText('★', p.x, y - 4); c.fillText('★', p.x, y - 4); }
@@ -272,14 +291,14 @@ function mdCards() {
 }
 function mdHud() {
   var u = MDU, S = u.S, m = [0, 0]; S.regs.forEach(function (r) { if (mdUp(r)) m[r.side] += r.men; });
-  $('#mdBal').style.width = Math.round(100 * m[0] / Math.max(1, m[0] + m[1])) + '%'; var left = Math.max(0, Math.ceil(MD_TIME - S.t)); $('#mdClock').textContent = Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
+  $('#mdBal').style.width = Math.round(100 * m[0] / Math.max(1, m[0] + m[1])) + '%'; var left = Math.max(0, Math.ceil(S.lim - S.t)); $('#mdClock').textContent = Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
   document.querySelectorAll('.mdc').forEach(function (b) { var r = mdGet(S, +b.dataset.r), up = mdUp(r), mo = Math.max(0, r.mor); b.classList.toggle('out', !up); b.querySelector('b').textContent = up ? Math.ceil(r.men) + (r.rng ? ' · ' + r.ammo : '') : r.men > 0 ? 'Kaçtı' : 'Yok'; var i = b.querySelector('.mdm i'); i.style.width = (up ? mo : 0) + '%'; i.className = mo > 55 ? '' : mo > 28 ? 'mid' : 'low'; });
 }
 function mdFinish() {
   var u = MDU; if (!u) return; var res = mdResult(u.S), win = res.win === 0, G = u.G;
   (win ? SFX.city : SFX.lost)();
   var row = function (side) { return '<div class="mdq">' + res.units.filter(function (r) { return r.side === side; }).map(function (r) { return '<div class="' + (r.hp ? '' : 'dead') + '"><div class="ufig sm">' + ART.figInline(r.type, u.cols[side]) + '</div>' + hpBar(r.hp0, r.hp) + (r.hp ? '' : '<small>Yok oldu</small>') + '</div>'; }).join('') + '</div>'; };
-  modal('<div class="mdask"><h2 class="' + (win ? 'good' : 'bad') + '">' + (win ? 'Meydan senin' : res.why === 'retreat' ? 'Geri çekildin' : 'Meydan düşmanın') + '</h2>' + row(0) + '<div class="mdvs">' + I.sword + '</div>' + row(1) + '<div class="row"><button class="btn" id="mdOk">Haritaya dön</button></div></div>');
+  modal('<div class="mdask"><h2 class="' + (win ? 'good' : 'bad') + '">' + (res.siege ? (win ? (u.S.att === 0 ? 'Surlar aşıldı, zafer senin' : 'Kuşatmayı kırdın') : res.why === 'retreat' ? 'Geri çekildin' : u.S.att === 0 ? 'Surlar dayandı' : 'Surlar düştü') : win ? 'Meydan senin' : res.why === 'retreat' ? 'Geri çekildin' : 'Meydan düşmanın') + '</h2>' + row(0) + '<div class="mdvs">' + I.sword + '</div>' + row(1) + '<div class="row"><button class="btn" id="mdOk">Haritaya dön</button></div></div>');
   $('#mdOk').onclick = function () {
     SFX.tap(); closeModal(); window.removeEventListener('resize', mdResize); document.removeEventListener('visibilitychange', mdHide); u.root.remove(); MDU = null; MD_SPR = {};
     applyField(G, u.a, u.d, res); u.done(true);

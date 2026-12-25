@@ -1823,15 +1823,23 @@ function runAI(G, fi, R) { var it = aiTurn(G, fi, R); while (!it.next().done) { 
    Yalnız Orta Çağ'da, düz arazide, yaya / okçu / atlı birlikleri arasında. */
 var FIELD_TYPES = { kilic: 1, okcu: 1, atli: 1 }, FIELD_MAX = 4;
 function fieldUnit(u) { return !!u && !!FIELD_TYPES[u.type] && !u.emb && !u.build; }
+/* kuşatma: savunan şehir ya da kaledeyse. Suru aşacak yaya ya da mancınık yoksa savaş yönetilmez */
+function siegeOf(G, d) { return !!d && G.cells[d.c].t > 2; }
+function siegeUnit(u) { return fieldUnit(u) || (!!u && u.type === 'ozel' && !u.emb && !u.build); }
+function siegeOk(G, a, d) {
+  if (G.era !== 0 || G.player < 0 || !siegeUnit(a) || !fieldUnit(d) || (a.f !== G.player && d.f !== G.player) || G.cells[a.c].t === 0) return false;
+  return fieldSides(G, a, d).a.some(function (u) { return u.type === 'kilic' || u.type === 'ozel'; });
+}
 function fieldOk(G, a, d) {
+  if (siegeOf(G, d)) return siegeOk(G, a, d);
   if (G.era !== 0 || G.player < 0 || !fieldUnit(a) || !fieldUnit(d) || (a.f !== G.player && d.f !== G.player)) return false;
   return [G.cells[a.c], G.cells[d.c]].every(function (c, i) { return (c.t === 1 || c.t === 2 || (i === 0 && c.t > 2)) && !(i && c.mt); });
 }
 /* çarpışan iki birlik ve yanlarındaki aynı ülkenin birlikleri; şehir ve kaledeki garnizon yerinde kalır */
 function fieldSides(G, a, d) {
   var near = {}; G.cells[a.c].nb.concat(G.cells[d.c].nb).forEach(function (j) { near[j] = 1; });
-  var side = function (m) {
-    return [m].concat(G.units.filter(function (u) { return u.id !== m.id && u.f === m.f && near[u.c] && fieldUnit(u) && G.cells[u.c].t < 3; })
+  var sg = siegeOf(G, d), side = function (m) {
+    return [m].concat(G.units.filter(function (u) { return u.id !== m.id && u.f === m.f && near[u.c] && (sg && m === a ? siegeUnit(u) : fieldUnit(u)) && G.cells[u.c].t < 3; })
       .sort(function (x, y) { return y.hp - x.hp; }).slice(0, FIELD_MAX - 1));
   };
   return { a: side(a), d: side(d) };
@@ -1839,7 +1847,8 @@ function fieldSides(G, a, d) {
 function applyField(G, a, d, res) {
   var P = G.player, ids = {}; res.units.forEach(function (r) { ids[r.id] = r; });
   G.log.push({ t: 'field', af: a.f, df: d.f, ac: a.c, dc: d.c, win: res.win, dead: res.units.filter(function (r) { return !r.hp && r.side === 0; }).length, kills: res.units.filter(function (r) { return !r.hp && r.side === 1; }).length });
-  var plv = plevneLeft(G, a);
+  var plv = plevneLeft(G, a), sc = siegeOf(G, d) ? G.cells[d.c] : null, attWon = (a.f === P) === (res.win === 0), took = false;
+  if (sc && !attWon && d.f === P) G.stats.holdK = (G.stats.holdK || 0) + 1;
   a.acted = true; a.mp = 0; a.run = 0;
   res.units.forEach(function (r) { var u = unitById(G, r.id), g = genOf(G, u); if (u) u.hp = Math.max(0, Math.min(100, r.hp)); if (g) g.gained += 5; });
   res.units.forEach(function (r) {
@@ -1858,7 +1867,13 @@ function applyField(G, a, d, res) {
   });
   // general savaşta yaralandıysa ek hak da biter
   if (plv && unitById(G, a.id) && genOf(G, a)) plevneNext(a, !unitById(G, d.id));
-  var a2 = unitById(G, a.id); // atlı takibi burada da geçerli
+  // kuşatma kazanıldıysa garnizon çekilir, ayakta kalan bir birlik şehre girer
+  if (sc && attWon) {
+    var d2 = unitById(G, d.id); if (d2) relocate(G, d2);
+    var ent = [a].concat(G.units.filter(function (u) { return u.f === a.f && u.id !== a.id && ids[u.id]; })).filter(function (u) { return unitById(G, u.id) && !ids[u.id].fled && (u.type === 'kilic' || u.type === 'atli') && sc.nb.indexOf(u.c) >= 0; })[0];
+    if (ent && !unitAt(G, sc.i)) { ent.c = sc.i; ent.acted = true; ent.mp = 0; ent.moved = true; took = true; capture(G, sc, ent.f); }
+  }
+  var a2 = took ? null : unitById(G, a.id); // atlı takibi burada da geçerli
   if (a2 && !unitById(G, d.id) && UT[a2.type].pursue) { a2.acted = false; a2.mp = 1; a2.chase = (a2.chase || 0) + 1; }
 }
 /* botlar oyuncuya saldırınca ekran önce sorabilsin: FIELD_ASK true dönerse saldırı bekletilir ve aiTurn onu dışarı verir */
@@ -1868,7 +1883,7 @@ function aiAttack(G, a, d, R) {
   return attack(G, a, d, R);
 }
 if (typeof module !== 'undefined') module.exports = {
-  fieldOk: fieldOk, fieldSides: fieldSides, applyField: applyField,
+  siegeOf: siegeOf, fieldOk: fieldOk, fieldSides: fieldSides, applyField: applyField,
   recordHist: recordHist, setMaps: function (m) { MAPS = m; }, newGame: newGame, endTurn: endTurn, runAI: runAI, aiTurn: aiTurn, reach: reach, moveUnit: moveUnit,
   attack: attack, canAttack: canAttack, predict: predict, recruit: recruit, upgrade: upgrade, upgradeInfo: upgradeInfo, recruitInfo: recruitInfo,
   assignGeneral: assignGeneral, income: income, annexInfo: annexInfo, answerDeal: answerDeal, dealHint: dealHint, dealNeed: dealNeed, annex: annex, isAlly: isAlly, allyCount: allyCount, makeAlly: makeAlly, proposeDeal: proposeDeal, applyDeal: applyDeal, aiOffer: aiOffer, cedeCell: cedeCell, power: power, morale: morale, moraleInfo: moraleInfo, MORALE: MORALE, MORALE_UP: MORALE_UP, LEGENDS: LEGENDS, MAX_GENS: MAX_GENS, ROLE_TYPE: ROLE_TYPE, SKILLS: SKILLS, armyCap: armyCap, armySize: armySize, UPGRADES: UPGRADES, DIFF_MEDAL: DIFF_MEDAL, ANNEX_STEP: ANNEX_STEP, cityShare: cityShare, buildTower: buildTower, trade: trade, tradeInfo: tradeInfo, towerInfo: towerInfo, TOWERS: TOWERS, TRADE_MAX: TRADE_MAX, unitAt: unitAt, GENERALS: GENERALS, LEVELS: LEVELS, canAir: canAir, airStrike: airStrike, splashOf: splashOf, roleOf: roleOf, marked: marked, SPLASH: SPLASH, spyInfo: spyInfo, terrainMul: terrainMul, HANDI: HANDI, handi: handi, lastStand: lastStand, LAST_DEF: LAST_DEF, LAST_N: LAST_N, patchSave: patchSave, CIVIC: CIVIC, civicGold: civicGold, RES: RES, resGold: resGold, RES_IRON: RES_IRON, sabInfo: sabInfo, sabotage: sabotage, sendSpy: sendSpy, assnInfo: assnInfo, assassinate: assassinate, revoltChance: revoltChance, angry: angry, SPY_COST: SPY_COST, ASSN_COST: ASSN_COST, airReady: airReady, airDmg: airDmg, AIR_RANGE: AIR_RANGE, ERA_LEVELS: ERA_LEVELS, levelsOf: levelsOf, setEra: setEra, supplied: supplied, UT: UT, starsFor: starsFor, rng: rng
