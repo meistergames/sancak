@@ -663,7 +663,7 @@ function checkElim(G, fi, by) {
 
 /* ---------- casusluk, isyan, suikast ----------
    İsyan: içinde birlik olmayan şehir her tur küçük bir şansla ayaklanır. Sonradan alınmış şehirde şans yüksek,
-   baştan beri senin olanda çok düşük. Casusun kışkırttığı şehirde şans büyür. Ülkenin son şehri ayaklanmaz.
+   baştan beri senin olan şehir yalnız açlıkta ya da düşman casusu kışkırtınca ayaklanır. Casusun kışkırttığı şehirde şans büyür. Ülkenin son şehri ayaklanmaz.
    Ayaklanan şehir asıl sahibine döner (yaşıyorsa), yoksa bağımsız olur.
    Casus (turda bir): görev baştan seçilir, gelir çal ya da kışkırt. Başarılı casus 3 tur o şehirde kalır, oraya saldırana +%15.
    Suikastçı (turda bir): yalnız generale. Ülkenin içlerindeki ve korunan generale zor, sınırdakine kolay.
@@ -679,7 +679,7 @@ function revoltChance(G, c) {
   if (n < 2) return 0;
   // sonradan alınmış şehirde ihtimal %6'dan başlar, her tur azalır; ~10 turda yerleşik şehir gibi %1'e iner
   var own = origOf(c) === c.f, held = c.capT === undefined ? 10 : G.turn - c.capT;
-  var p = own ? 0.01 : Math.max(0.01, 0.06 - 0.005 * held);
+  var p = own ? 0 : Math.max(0.01, 0.06 - 0.005 * held);
   if (G.factions[c.f].food <= 0) p += 0.04;
   if (incited(G, c)) p += own ? 0.15 : 0.30;
   if (c.temple) p *= 0.5;
@@ -692,8 +692,9 @@ function revolts(G, fi) {
     var p = revoltChance(G, c);
     if (p && Math.random() < p) {
       var o = origOf(c), to = o >= 0 && o !== fi && G.factions[o].alive ? o : -1;
+      var why = incited(G, c) ? 'spy' : G.factions[fi].food <= 0 ? 'food' : '';
       c.inc = null; c.spy = null;
-      G.log.push({ t: 'revolt', c: c.i, from: fi, to: to });
+      G.log.push({ t: 'revolt', c: c.i, from: fi, to: to, why: why });
       capture(G, c, to);
     }
   });

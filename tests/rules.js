@@ -105,6 +105,14 @@ E.attack(G, boat, shore, null); assert(boat.emb === 1, 'gemide kalmalı');
   const l = add(g, P, 'kilic', shoreC.i), b = add(g, enemyF, 'kilic', w); b.emb = 1; assert(!E.canAttack(g, l, b), 'karadaki yaya gemiye saldıramaz');
 }
 console.log('✓ nakliyeden saldırı');
+{ // baştan beri sahip olunan boş şehir sebepsiz ayaklanmaz; açlıkta ve kışkırtılınca ayaklanabilir, sonradan alınan ayaklanabilir
+  const g = fresh(), c = g.cells.find(x => x.t === 3 && x.f === P); g.units = g.units.filter(u => u.c !== c.i); g.factions[P].food = 50;
+  assert(E.revoltChance(g, c) === 0, 'öz şehir sebepsiz ayaklanmamalı');
+  g.factions[P].food = 0; assert(E.revoltChance(g, c) > 0, 'açlıkta isyan'); g.factions[P].food = 50;
+  c.inc = { f: enemyF, until: g.turn + 3 }; assert(E.revoltChance(g, c) > 0.1, 'kışkırtma'); c.inc = null;
+  c.o0 = enemyF; c.capT = g.turn; assert(E.revoltChance(g, c) > 0.05, 'yeni alınan şehir');
+}
+console.log('✓ öz şehirde isyan');
 // 9) ordu sınırı
 G = fresh(); G.factions[P].gold = 9999; G.factions[P].iron = 99;
 const cap = E.armyCap(G, P); let made = 0;
