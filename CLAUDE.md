@@ -10,7 +10,8 @@ but must stay simple on a phone (no nested menus) and must never be pay-to-win (
 - `src/ui.js`: canvas map + DOM panels. `tapCell` is the single input entry point. Events in `G.log` are played by `playLog`.
 - `src/meydan.js` (rules, DOM-free, appended to the engine script) and `src/meydanui.js` (screen, inlined into ui.js at `/*MEYDAN*/`): real-time field battle, medieval + plain hexes + kilic/okcu/atli only.
   Opt-in via `save.meydan` (0 off, 1 ask, 2 always); never stored in `G`. Map bridge in engine.js: `fieldOk`, `fieldSides`, `applyField`; bot attacks on the player pause through `FIELD_ASK` and `aiTurn` yields `{ field }`.
-  "Turu atla" always resolves automatically. Balance check: `node tests/meydan.js`. Next (owner's order): sieges, ships, other eras come later.
+  Sieges (attack on a city or castle): `src/kusatma.js` (rules: wall, gate, ladders, catapult breach, banner) and `src/kusatmaui.js` (drawing). Attackers need infantry or a catapult; the winner enters the city (`applyField`).
+  "Turu atla" always resolves automatically. Balance check: `node tests/meydan.js`. Next: ships, other eras.
 - `src/terrain.js`: height-map terrain (relief, biomes by latitude, sea depth, forests, farms, sea names); inlined into ui.js at `/*TERRAIN*/`.
   Same renderer for battle, menu mini maps and the conquest film. City look (`ART.bImg`) follows the culture of the first owner.
 - `src/units.js`: unit, ship and tower figures (shaded, squads of three; light from top left), inlined into art.js at `/*UNITS*/`.
@@ -27,6 +28,7 @@ but must stay simple on a phone (no nested menus) and must never be pay-to-win (
 ## Workflow
 - Country balance: `HANDI` in engine.js (start handicap per map and country, also drives the Kolay/Orta/Zor label). After map, unit or AI changes check
   `node tests/balance.js 6 5001`; retune a map with `node tools/tune.js <map index> /tmp/h.json` and confirm on fresh seeds.
+- `tools/tune.js` overfits on few games: compare versions on the same 12+ seeds before keeping a new HANDI. `leaderOf` makes everyone unite against a country holding 33% of the cities.
 - The four trade buttons in the city panel and the three tower types stay as they are (owner's decision).
 - After rule changes run `node tests/sim.js 4` and look at win rates per faction; `npm test` must pass.
 - After UI changes run `python3 tests/smoke.py <shots-dir>` and look at the screenshots at 390×844.
