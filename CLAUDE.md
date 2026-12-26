@@ -15,7 +15,9 @@ but must stay simple on a phone (no nested menus) and must never be pay-to-win (
 - `src/terrain.js`: height-map terrain (relief, biomes by latitude, sea depth, forests, farms, sea names); inlined into ui.js at `/*TERRAIN*/`.
   Same renderer for battle, menu mini maps and the conquest film. City look (`ART.bImg`) follows the culture of the first owner.
 - `src/units.js`: unit, ship and tower figures (shaded, squads of three; light from top left), inlined into art.js at `/*UNITS*/`.
-- `src/art.js`: SVG art drawn by code (flags, portraits, city/castle icons).
+- `src/art.js`: SVG art drawn by code (flags, city/castle icons).
+- `src/portraits.json`: 41 painted general portraits (webp data URIs, inlined as `POR`), rendered with `tools/portraits` (Blender `bpy` + MakeHuman CC0 base mesh cloned to /tmp/ext, then `post.py`, `pack.py`). A new general needs an entry in `chars.py` and a render.
+- `src/efekt.js`: map attack effects per era (`atkKind`), and `drawLife` (sea shimmer, cloud shadows) on its own canvas `#cvLife` at ~12 fps so the map itself is not redrawn.
 - `tools/build.py` inlines everything into `web/index.html` (+ PWA files from `public/`). `web/` and `dist/` are build output (gitignored).
 - Countries are real historical states per map and era (owner's decision): name + flag in `NAT` (art.js), keyed by map name; colours stay the gameplay identity (territory tint, uniforms). Generals keep invented names.
   Exception (owner's decision): `LEGENDS` in engine.js are famous historical commanders (Selahaddin, Cengiz, Napolyon, Fatih,

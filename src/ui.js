@@ -1020,7 +1020,7 @@ function doAttack(field) {
 /*MEYDAN*/
 /* ---------- animasyon ---------- */
 var FX = [];
-function fx(o) { o.t0 = performance.now(); o.dur = o.dur || (o.k === 'text' ? 1100 : 600); FX.push(o); dirty = true; }
+function fx(o) { o.t0 = performance.now(); o.dur = o.dur || (o.k === 'text' ? 1100 : o.k === 'boom' ? 800 : 600); FX.push(o); dirty = true; }
 var playing = null;
 /* G.log'daki olayları sırayla oynatır */
 function playLog(done) {
@@ -1050,7 +1050,7 @@ function animEvent(e, sp) {
     else AUDIO.play(ms);
   } else if (e.t === 'attack') {
     if (B.phase === 'ai') ensureVisible(e.dc);
-    var dur = 650 / sp;
+    var dur = (e.ranged || e.naval || G.era ? 820 : 720) / sp;
     B.anim.push({ k: 'atk', e: e, t0: performance.now(), dur: dur });
     if (e.naval || (G.era && e.ranged)) AUDIO.play('cannon'); else if (e.ranged) AUDIO.play('arrow'); else if (G.era) AUDIO.play('rifle'); else AUDIO.play('clash');
     setTimeout(function () {
@@ -1697,18 +1697,11 @@ function render(now) {
       ctx.restore();
     }
     if (f.k === 'ring') { ctx.beginPath(); ctx.arc(p.x, p.y, s * (0.4 + k * 0.9), 0, 7); ctx.strokeStyle = f.col; ctx.globalAlpha = 1 - k; ctx.lineWidth = 3; ctx.stroke(); ctx.globalAlpha = 1; }
-    if (f.k === 'boom') { for (var q = 0; q < 8; q++) { var an = q * 0.8; ctx.beginPath(); ctx.arc(p.x + Math.cos(an) * s * k * 0.7, p.y + Math.sin(an) * s * k * 0.7, s * 0.2 * (1 - k), 0, 7); ctx.fillStyle = q % 2 ? '#ffb347' : '#ff6b3d'; ctx.fill(); } }
+if (f.k === 'boom') drawFall(p, s, Math.min(1, k), G.era, c);
     if (f.k === 'text') { ctx.globalAlpha = Math.min(1, 2 - 2 * k); ctx.font = '700 ' + Math.max(15, s * 0.42) + 'px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(f.txt, p.x, p.y - s * 0.7 - k * s * 0.7); ctx.fillStyle = f.col; ctx.fillText(f.txt, p.x, p.y - s * 0.7 - k * s * 0.7); ctx.globalAlpha = 1; }
   });
   // oklar / çarpışma
-  B.anim.forEach(function (a) {
-    if (a.k !== 'atk') return;
-    var k = Math.max(0, Math.min(1, (now - a.t0) / a.dur)), e = a.e, A = G.cells[e.ac], D = G.cells[e.dc];
-    if (e.ranged || e.naval) {
-      var t = Math.min(1, k / 0.55), x = A.x + (D.x - A.x) * t, y = A.y + (D.y - A.y) * t - Math.sin(t * Math.PI) * 0.9, p = w2s(x, y);
-      if (k < 0.55) { ctx.fillStyle = '#f3ecdc'; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(2.5, s * (e.atype === 'ozel' && !G.era ? 0.13 : 0.07)), 0, 7); ctx.fill(); }
-    }
-  });
+  B.anim.forEach(function (a) { if (a.k === 'atk') drawAttack(a, now, G, s); });
   B.anim = B.anim.filter(function (a) { return now - a.t0 < a.dur; });
 }
 function star(x, y, r) { ctx.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * 0.45 : r; i ? ctx.lineTo(x + rr2 * Math.cos(a), y + rr2 * Math.sin(a)) : ctx.moveTo(x + rr2 * Math.cos(a), y + rr2 * Math.sin(a)); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
@@ -1770,7 +1763,7 @@ function drawUnit(u, now) {
     var g = genOf(G, u);
     if (g) {
       var gr = Math.max(8, s * 0.27), gx = p.x - size * 0.36, gy = cy - size * 0.42, pim = ART.portraitImg(g, G.era);
-      ctx.save(); ctx.beginPath(); ctx.arc(gx, gy, gr, 0, 7); ctx.clip(); if (pim.complete) ctx.drawImage(pim, gx - gr, gy - gr, gr * 2, gr * 2); else if (!pim.onload) pim.onload = function () { dirty = true; }; ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.arc(gx, gy, gr, 0, 7); ctx.clip(); if (pim.complete) { var pn = pim.naturalWidth; ctx.drawImage(pim, pn * 0.2, pn * 0.14, pn * 0.6, pn * 0.6, gx - gr, gy - gr, gr * 2, gr * 2); } else if (!pim.onload) pim.onload = function () { dirty = true; }; ctx.restore();
       ctx.beginPath(); ctx.arc(gx, gy, gr, 0, 7); ctx.strokeStyle = '#e8c977'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = '#e8c977'; ctx.font = '700 ' + Math.max(8, gr * 0.75) + 'px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
       ctx.fillText('★'.repeat(g.rank), gx, gy + gr + 1);
@@ -1786,7 +1779,8 @@ function loop(now) {
     dirty = true;
   }
   coachTick(now);
-  if (dirty || B.anim.length || FX.length) { render(now); drawCoach(now); dirty = !!(B.anim.length || FX.length || B.coach >= 0); }
+  if (dirty || B.anim.length || FX.length) { render(now); drawLife(now, true); drawCoach(now); dirty = !!(B.anim.length || FX.length || B.coach >= 0); }
+  else drawLife(now);
   requestAnimationFrame(loop);
 }
 // figürler yüklenince yeniden çiz

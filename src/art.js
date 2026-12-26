@@ -272,108 +272,25 @@ var ART = (function () {
       '<path d="M92 602l34 10-34 12z" fill="#8f1d18"/><path d="M330 617l30 9-30 10z" fill="#1e4f8f"/><path d="M30 612l26 8-26 9z" fill="#c9a24a"/>' +
       '</svg>';
   }
-  var PN = 0;
+  /* Portreler: tools/portraits ile 3B modellenip boyanmış resimler (src/portraits.json, POR). Anahtar general kimliği; rakipler addan bulunur */
+  var PKEY = null;
+  function porKey(g) {
+    if (!PKEY) {
+      PKEY = {}; GENERALS.concat(LEGENDS).forEach(function (x) { PKEY[x.name] = x.id; });
+      [ENEMY_GENS, ENEMY_GENS_ERA[1], ENEMY_GENS_ERA[2]].forEach(function (L, e) { L.forEach(function (x, n) { PKEY[x.name] = 'e' + e + 'abcdef'[n]; }); });
+    }
+    if (POR[g.id]) return g.id; if (POR[PKEY[g.name]]) return PKEY[g.name];
+    var L = LEGENDS.filter(function (x) { return x.look === g.look; })[0]; return L ? L.id : 'demirpence';
+  }
   function portrait(g, era, opt) {
-    var L = g.look || { skin: '#ddb08a', hair: '#333', beard: 1, hat: 'helm' }, id = 'p' + (PN++), sp = specInfo(g.spec);
-    var bgc = L.legend ? '#5a4214' : ['#3b2d20', '#26313d', '#24302a'][era || 0];
-    var cape = shade(sp.col, -0.35), skinD = shade(L.skin, -0.22), skinL = shade(L.skin, 0.12), hairD = shade(L.hair, -0.25);
-    var s = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs>' +
-      '<radialGradient id="' + id + 'b" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="' + shade(bgc, 0.25) + '"/><stop offset="1" stop-color="' + shade(bgc, -0.35) + '"/></radialGradient>' +
-      '<linearGradient id="' + id + 's" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4e8ec"/><stop offset=".5" stop-color="#9aa3ab"/><stop offset="1" stop-color="#4f575e"/></linearGradient>' +
-      '<linearGradient id="' + id + 'k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + skinL + '"/><stop offset="1" stop-color="' + skinD + '"/></linearGradient>' +
-      '<linearGradient id="' + id + 'h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + L.hair + '"/><stop offset="1" stop-color="' + hairD + '"/></linearGradient>' +
-      '<linearGradient id="' + id + 'w" x1="0" y1="0" x2="1" y2=".55"><stop offset="0" stop-color="#fff2cf" stop-opacity=".42"/><stop offset=".45" stop-color="#fff2cf" stop-opacity="0"/><stop offset=".58" stop-color="#1a0f22" stop-opacity=".05"/><stop offset="1" stop-color="#120a1c" stop-opacity=".62"/></linearGradient>' +
-      '<radialGradient id="' + id + 'v" cx="46%" cy="42%" r="66%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></radialGradient>' +
-      '<radialGradient id="' + id + 'c" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#c8553d" stop-opacity=".34"/><stop offset="1" stop-color="#c8553d" stop-opacity="0"/></radialGradient>' +
-      '<linearGradient id="' + id + 'f" x1="0" y1="0" x2="1" y2="0"><stop offset=".45" stop-color="#2a1210" stop-opacity="0"/><stop offset="1" stop-color="#2a1210" stop-opacity=".55"/></linearGradient>' +
-      '<clipPath id="' + id + 'q"><path d="M34 40q0-15 16-16 16 1 16 16l-1 12q-4 13-15 15-11-2-15-15z"/></clipPath>' +
-      '</defs><rect width="100" height="100" fill="url(#' + id + 'b)"/>' +
-      // arkada savaş dumanı ve ışık huzmesi
-      '<path d="M0 0h34L6 100H0z" fill="#ffe2a0" opacity=".10"/><path d="M0 62q14-10 28-3t30-5 42 4v42H0z" fill="#000" opacity=".22"/><path d="M0 70q20-8 38 0t62-4v34H0z" fill="' + shade(bgc, 0.18) + '" opacity=".5"/>' +
-      // sancak arka planı (uzmanlık rengi)
-      '<path d="M62 0h26v46l-13-8-13 8z" fill="' + sp.col + '" opacity=".55"/>' +
-      '<path d="M0 100l3-24q18-14 47-15 29 1 47 15l3 24z" fill="' + cape + '"/>' +
-      // zırh
-      '<path d="M21 100q2-20 29-24 27 4 29 24z" fill="url(#' + id + 's)" stroke="#2a2f34" stroke-width="1.2"/>' +
-      '<path d="M50 77v23" stroke="#3a4046" stroke-width="1.4"/>' +
-      '<path d="M30 92q20-6 40 0" fill="none" stroke="#c9a24a" stroke-width="1.6"/>' +
-      '<ellipse cx="22" cy="81" rx="17" ry="10" fill="url(#' + id + 's)" stroke="#2a2f34" stroke-width="1.2"/>' +
-      '<ellipse cx="78" cy="81" rx="17" ry="10" fill="url(#' + id + 's)" stroke="#2a2f34" stroke-width="1.2"/>' +
-      '<path d="M7 83q15-8 30 0M63 83q15-8 30 0" fill="none" stroke="#c9a24a" stroke-width="1.6"/>' +
-      '<path d="M44 58h12v14H44z" fill="' + skinD + '"/>' +
-      '<path d="M37 70q13 9 26 0v6q-13 9-26 0z" fill="url(#' + id + 's)" stroke="#2a2f34" stroke-width="1"/>' +
-      (!L.legend && era >= 1 ? '<path d="M6 100q4-25 44-27 40 2 44 27z" fill="' + (L.coat || '#2f3a4a') + '" stroke="rgba(0,0,0,.45)" stroke-width="1"/>' +
-        '<path d="M50 74v26" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/><path d="M47 80h6M47 87h6M47 94h6" stroke="#e3c25c" stroke-width="1.6" stroke-linecap="round"/>' +
-        '<path d="M12 80q10-6 20-4l-2 6q-9-1-17 3zM88 80q-10-6-20-4l2 6q9-1 17 3z" fill="#e3c25c" stroke="#7a5a12" stroke-width=".8"/>' +
-        '<path d="M37 72q13 7 26 0v5q-13 7-26 0z" fill="' + (L.coat || '#2f3a4a') + '" stroke="#e3c25c" stroke-width="1.2"/>' : '') +
-      (L.legend ? '<path d="M8 100q4-24 42-26 38 2 42 26z" fill="' + L.robe + '" stroke="rgba(0,0,0,.4)" stroke-width="1"/>' +
-        '<path d="M50 74l-9 26M50 74l9 26" stroke="#e3c25c" stroke-width="2"/><path d="M40 75q10 6 20 0" fill="none" stroke="#e3c25c" stroke-width="1.6"/>' : '') +
-      // nişan
-      '<path d="M63 86l3 6 3-6z" fill="#b2392f"/><circle cx="66" cy="93" r="3.4" fill="#e3c25c" stroke="#7a5a12" stroke-width=".8"/>' +
-      // baş
-      '<ellipse cx="33.5" cy="46" rx="2.6" ry="4" fill="' + skinD + '"/><ellipse cx="66.5" cy="46" rx="2.6" ry="4" fill="' + skinD + '"/>' +
-      '<path d="M34 40q0-15 16-16 16 1 16 16l-1 12q-4 13-15 15-11-2-15-15z" fill="url(#' + id + 'k)"/>' +
-      '<path d="M36 50q2 9 8 13M64 50q-2 9-8 13" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="2"/>' +
-      // yüz hacmi: sağ yan gölge, yanak rengi, burun ve alın ışığı, göz çukuru
-      '<g clip-path="url(#' + id + 'q)"><rect x="33" y="22" width="34" height="48" fill="url(#' + id + 'f)"/><ellipse cx="40" cy="53" rx="6" ry="4.500" fill="url(#' + id + 'c)"/><ellipse cx="60" cy="53" rx="6" ry="4.500" fill="url(#' + id + 'c)"/><ellipse cx="41.500" cy="45" rx="5.500" ry="3.600" fill="#2a1210" opacity=".22"/><ellipse cx="58.500" cy="45" rx="5.500" ry="3.600" fill="#2a1210" opacity=".28"/><path d="M48.400 43l-1 9q1.400 2 2.600 1.400l.4-10z" fill="#fff" opacity=".22"/><path d="M52 44l2.600 9.500-3.400 1.600z" fill="#2a1210" opacity=".26"/><ellipse cx="44" cy="34" rx="7" ry="4" fill="#fff" opacity=".14"/></g>';
-    if (['helm', 'hood', 'helmetm', 'pilot', 'bork', 'fes', 'selimi', 'sarik', 'kavuk', 'mighfer', 'tolga', 'kurk'].indexOf(L.hat) < 0) s += '<path d="M34 42q-2-16 16-17 18 1 16 17-3-8-5-9-11 3-22 0-3 1-5 9z" fill="url(#' + id + 'h)"/>';
-    // kaşlar, gözler
-    s += '<path d="M37 41.5l9 1.6M63 41.5l-9 1.6" stroke="' + hairD + '" stroke-width="2.6" stroke-linecap="round"/>' +
-      '<path d="M38 44.5q4-1.5 7 .5M62 44.5q-4-1.5-7 .5" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1"/>' +
-      '<ellipse cx="41.5" cy="46.5" rx="3" ry="1.5" fill="#efe6d6"/><ellipse cx="58.5" cy="46.5" rx="3" ry="1.5" fill="#efe6d6"/>' +
-      '<circle cx="42" cy="46.500" r="1.450" fill="#4a2f1a"/><circle cx="58" cy="46.500" r="1.450" fill="#4a2f1a"/><circle cx="42" cy="46.500" r=".8" fill="#0c0705"/><circle cx="58" cy="46.500" r=".8" fill="#0c0705"/><circle cx="41.500" cy="46" r=".4" fill="#fff"/><circle cx="57.500" cy="46" r=".4" fill="#fff"/>' +
-      '<path d="M38.300 45.900q3.200-2 6.400.3M55.300 46.200q3.200-2.300 6.400-.3" fill="none" stroke="#1c0f0a" stroke-width="1" stroke-linecap="round"/>' +
-      '<path d="M50 45l-2.2 9q2.2 1.6 4.4 0" fill="none" stroke="' + skinD + '" stroke-width="1.3" stroke-linejoin="round"/>' +
-      '<path d="M45 60q5 1.2 10 0" fill="none" stroke="#5e3324" stroke-width="1.5" stroke-linecap="round"/>';
-    if (L.scar) s += '<path d="M60 40l4 10" stroke="#a0574a" stroke-width="1.2"/>';
-    var must = '<path d="M41 57.5q9-4.5 18 0-5 1.8-9 .4-4 1.4-9-.4z" fill="url(#' + id + 'h)"/>';
-    if (L.beard === 1) s += must;
-    if (L.beard === 2) s += '<path d="M35 50q1 14 15 18 14-4 15-18-3 10-15 10-12 0-15-10z" fill="url(#' + id + 'h)"/>' + must;
-    if (L.beard === 3) s += '<path d="M34 47q-1 25 16 32 17-7 16-32-4 12-16 12-12 0-16-12z" fill="url(#' + id + 'h)"/><path d="M44 66q6 5 12 0" stroke="' + hairD + '" stroke-width="1" fill="none"/>' + must;
-    var h = L.hat;
-    if (h === 'helm') s += '<path d="M31 43q-1-24 19-25 20 1 19 25l-3-2q-2-13-16-14-14 1-16 14z" fill="url(#' + id + 's)" stroke="#2a2f34" stroke-width="1"/>' +
-      '<path d="M48.6 26.5h2.8v20h-2.8z" fill="#7d858c" stroke="#2a2f34" stroke-width=".6"/><path d="M33 34q17-5 34 0" fill="none" stroke="#c9a24a" stroke-width="1.4"/>' +
-      '<path d="M50 18q5-13 22-11-11 4-16 13z" fill="#b2392f" stroke="#5a1410" stroke-width=".8"/>';
-    if (h === 'hood') s += '<path d="M27 58q-5-38 23-40 28 2 23 40-3-25-23-27-20 2-23 27z" fill="#33502a" stroke="#1a2a15" stroke-width="1"/><path d="M30 50q2-18 20-20" fill="none" stroke="#4d7040" stroke-width="1.5"/>';
-    if (h === 'kalpak') s += '<path d="M31 35q0-22 19-22t19 22z" fill="#3a2a1d"/><path d="M31 33h38v6H31z" fill="#57402c"/><path d="M35 22q5-4 8 0M47 19q5-4 8 0M58 23q4-3 7 1" stroke="#5a4532" stroke-width="1.4" fill="none"/>';
-    if (h === 'crown') s += '<path d="M33 31l2-13 7 7 8-11 8 11 7-7 2 13z" fill="#e0b84a" stroke="#7a5a12" stroke-width="1"/><circle cx="50" cy="24" r="1.8" fill="#b2392f"/><circle cx="40" cy="27" r="1.3" fill="#2f6fd6"/><circle cx="60" cy="27" r="1.3" fill="#2f6fd6"/>';
-    if (h === 'kepi') s += '<path d="M34 33l2-14h28l2 14z" fill="#8c2b2b"/><path d="M30 33h40" stroke="#1b1b1b" stroke-width="3.4" stroke-linecap="round"/><path d="M36 25h28" stroke="#d9b04f" stroke-width="1.6"/>';
-    if (h === 'pickel') s += '<path d="M31 36q0-20 19-20t19 20z" fill="#2d2d2d"/><path d="M50 16V7" stroke="#c9a24a" stroke-width="3"/><path d="M29 36h42" stroke="#111" stroke-width="3"/><circle cx="50" cy="27" r="3" fill="#c9a24a"/>';
-    if (h === 'cap') s += '<path d="M31 34q2-17 19-17t19 17z" fill="#5b5640"/><path d="M30 34h26q-8 5-26 0z" fill="#2c2a20"/>';
-    if (h === 'bicorne') s += '<path d="M18 34q15-20 32-18 17-2 32 18-32-7-64 0z" fill="#1f1f24"/><circle cx="50" cy="24" r="3" fill="#c9a24a"/>';
-    if (h === 'beret') s += '<path d="M29 34q2-17 23-16 17 1 19 12-15-3-42 4z" fill="#7a1f24"/><circle cx="38" cy="27" r="2.4" fill="#d9b04f"/>';
-    if (h === 'pilot') s += '<path d="M30 45q-2-27 20-27t20 27h-5q-2-17-15-17t-15 17z" fill="#55606a"/><rect x="36" y="28" width="28" height="8" rx="4" fill="#1e2a33" stroke="#9aa1a8"/>';
-    if (h === 'helmetm') s += '<path d="M29 42q0-24 21-24t21 24q-10-5-21-5t-21 5z" fill="#5d6a46" stroke="#2f3624" stroke-width="1"/>';
-    if (h === 'peaked') s += '<path d="M33 34l2-15h30l2 15z" fill="#3b4c3a"/><path d="M29 34h42q-5 5-21 5t-21-5z" fill="#1b1b1b"/><path d="M40 26h20" stroke="#d9b04f" stroke-width="2"/>';
-    if (h === 'sarik') s += '<path d="M29 40q-3-22 21-23 24 1 21 23-4-6-21-7-17 1-21 7z" fill="#f1ead8" stroke="#a89f88" stroke-width="1"/>' +
-      '<path d="M31 33q19-9 38 0M30 37q20-8 40 0M33 28q17-7 34 0" fill="none" stroke="#c9bfa5" stroke-width="1.3"/><circle cx="50" cy="27" r="2.6" fill="#2a8a6a" stroke="#e3c25c" stroke-width="1"/>';
-    if (h === 'kavuk') s += '<path d="M33 38q-1-8 17-9 18 1 17 9-17-5-34 0z" fill="#f4eee0" stroke="#a89f88" stroke-width="1"/>' +
-      '<path d="M37 31l1-21q12-5 24 0l1 21q-13-3-26 0z" fill="#f4eee0" stroke="#a89f88" stroke-width="1"/><path d="M38 23q12-4 24 0M38 16q12-4 24 0" fill="none" stroke="#cfc6b0" stroke-width="1.2"/>' +
-      '<path d="M45 11q5-6 10 0v6h-10z" fill="#9c1f2a"/><path d="M50 8v-5" stroke="#e3c25c" stroke-width="1.6"/>';
-    if (h === 'kurk') s += '<path d="M29 40q-2-24 21-24 23 0 21 24-21-6-42 0z" fill="#7a2a1e"/><path d="M27 41q23-9 46 0v6q-23-8-46 0z" fill="#b08a5a" stroke="#6b5232" stroke-width=".8"/><path d="M30 41l2-3M36 39l1-3M43 38v-3M50 37v-3M57 38v-3M64 39l-1-3M70 41l-2-3" stroke="#6b5232" stroke-width="1"/>' +
-      '<path d="M27 43q-3 8 0 18l5-2q-2-8 0-15zM73 43q3 8 0 18l-5-2q2-8 0-15z" fill="#b08a5a"/><path d="M50 16v-6" stroke="#e3c25c" stroke-width="2"/><circle cx="50" cy="9" r="2.2" fill="#e3c25c"/>';
-    if (h === 'bork') s += '<path d="M31 40q4-10 9-19 5-13 14-15 3 4 1 9 8 9 14 25-19-6-38 0z" fill="#efe6d2" stroke="#8f8468" stroke-width="1"/><path d="M42 24q4-9 11-14M58 22q3 6 6 14" fill="none" stroke="#cbbf9f" stroke-width="1.4"/>' +
-      '<path d="M28 42q22-9 44 0v5q-22-8-44 0z" fill="#6d5138" stroke="#3d2c1c" stroke-width=".8"/><path d="M50 27l5 6-5 6-5-6z" fill="#e3c25c" stroke="#7a5a12" stroke-width=".8"/>';
-    if (h === 'fes') s += '<path d="M33 38l3-24q14-5 28 0l3 24q-17-6-34 0z" fill="#a5202b" stroke="#5a0f16" stroke-width="1"/><path d="M36 14q14 5 28 0-14-5-28 0z" fill="#c23440"/>' +
-      '<path d="M50 14q12 0 16 5l1 13" fill="none" stroke="#17130f" stroke-width="1.6"/><path d="M65 31h4l1 8h-6z" fill="#17130f"/>';
-    if (h === 'selimi') s += '<path d="M40 24l2-17q8-4 16 0l2 17z" fill="#9c1f2a" stroke="#5a0f16" stroke-width="1"/><path d="M46 7v16M54 7v16" stroke="#c23440" stroke-width="1.4"/>' +
-      '<path d="M27 38q-4-17 23-18 27 1 23 18-8-6-23-6t-23 6z" fill="#f6f1e4" stroke="#a89f88" stroke-width="1"/><path d="M29 32q12-10 26-10M34 35q16-12 34-9M50 32q12-1 20 0" fill="none" stroke="#cfc6b0" stroke-width="1.3"/>' +
-      '<path d="M50 25q-3-9 2-17 5 8 1 17z" fill="#1f1a17"/><circle cx="51" cy="26" r="2.8" fill="#c22a3a" stroke="#e3c25c" stroke-width="1.2"/>';
-    if (h === 'mighfer') s += '<path d="M31 46q-2-28 19-28 21 0 19 28l-6-3q-1-8-13-9-12 1-13 9z" fill="#c9a24a" stroke="#6b4f12" stroke-width="1"/>' +
-      '<path d="M33 46l4 14 4-1-2-13zM67 46l-4 14-4-1 2-13z" fill="#c9a24a" stroke="#6b4f12" stroke-width=".8"/>' +
-      '<path d="M30 22q20-22 40 0-6 2-20-4-14 6-20 4z" fill="#b2392f"/><path d="M50 18q-1-8 0-12" stroke="#b2392f" stroke-width="5" stroke-linecap="round"/>';
-    if (h === 'tolga') s += '<path d="M31 44q-2-26 19-26t19 26l-4-2q-2-14-15-15-13 1-15 15z" fill="#b87a3a" stroke="#5a3a14" stroke-width="1"/>' +
-      '<path d="M31 37h38" stroke="#e0b06a" stroke-width="1.6"/><path d="M50 18v-6M44 13h12" stroke="#5a3a14" stroke-width="2"/><path d="M44 12q6-9 12 0z" fill="#e9e2cf"/>';
-    s += '<rect width="100" height="100" fill="url(#' + id + 'w)"/><rect width="100" height="100" fill="url(#' + id + 'v)"/>';
-    if (L.legend) s += '<rect x="1.5" y="1.5" width="97" height="97" rx="6" fill="none" stroke="#e3c25c" stroke-width="3"/><path d="M8 8l4 7 4-7 4 7 4-7v10H8z" fill="#e3c25c"/>';
-    // uzmanlık rozeti
-    if (!opt || !opt.nobadge) s += '<circle cx="84" cy="84" r="13" fill="' + sp.col + '" stroke="#f3ecdc" stroke-width="2.4"/><g transform="translate(73.5 73.5) scale(.875)">' + sp.icon + '</g>';
-    return s + '</svg>';
+    var k = porKey(g), sp = specInfo(g.spec), leg = LEGENDS.some(function (x) { return x.id === k; });
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><image href="' + POR[k] + '" x="-9" y="-3" width="118" height="118"/>' +
+      (leg ? '<rect x="1.5" y="1.5" width="97" height="97" rx="6" fill="none" stroke="#e3c25c" stroke-width="3"/>' : '') +
+      (opt && opt.nobadge ? '' : '<circle cx="84" cy="84" r="13" fill="' + sp.col + '" stroke="#f3ecdc" stroke-width="2.4"/><g transform="translate(73.5 73.5) scale(.875)">' + sp.icon + '</g>') + '</svg>';
   }
   var PIMG = {};
-  function portraitImg(g, era) {
-    var k = (g.id || '') + '|' + g.name + '|' + (era || 0);
-    if (!PIMG[k]) { var im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(portrait(g, era, { nobadge: true }).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" ')); PIMG[k] = im; }
+  function portraitImg(g) {
+    var k = porKey(g); if (!PIMG[k]) { PIMG[k] = new Image(); PIMG[k].src = POR[k]; }
     return PIMG[k];
   }
   /* bina simgeleri (canvas), parşömen tonlarında */
