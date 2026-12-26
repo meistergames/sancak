@@ -66,7 +66,7 @@ var UT_ERA = [{}, {
   kule3:   { name: 'Füze bataryası', atk: 36, def: 24, rng: 2, desc: '2 hücre uzağa füze atar; karşılık almaz. 3 turda biter.' },
   kadirga: { name: 'Fırkateyn', atk: 38, def: 34, mv: 5, rng: 3, cost: { g: 80, i: 3 }, desc: 'Füzeli savaş gemisi. 5 hücre gider, 3 hücre uzağa atış yapar. Liman ister.' }
 }];
-var TRANSPORT_ERA = [{}, { name: 'Vapur', mv: 3, def: 10 }, { name: 'Çıkarma gemisi', mv: 4, def: 14 }];
+var TRANSPORT_ERA = [{}, { name: 'Vapur', mv: 3, def: 21 }, { name: 'Çıkarma gemisi', mv: 4, def: 23 }];
 var ERA_CUR = 0;
 function setEra(e) {
   e = e || 0; ERA_CUR = e;
@@ -75,7 +75,7 @@ function setEra(e) {
   Object.assign(TRANSPORT, TRANSPORT_BASE, TRANSPORT_ERA[e] || {});
 }
 var ADV = 1.5;
-var TRANSPORT = { name: 'Nakliye', def: 13, mv: 2 };
+var TRANSPORT = { name: 'Nakliye', def: 21, mv: 2 };
 
 var CITY_INCOME = [0, 8, 12, 17, 23, 30, 38];
 var CITY_COST = [0, 0, 35, 60, 90, 130, 180];      // seviyeye çıkmak için altın
@@ -1110,9 +1110,8 @@ function canAttack(G, a, d) {
   var ca = G.cells[a.c], cd = G.cells[d.c], dist = linkDist(ca, cd);
   if (dist < 1 || dist > unitRange(G, a)) return false;
   var ranged = UT[a.type].rng > 1;
-  // kara yakın dövüş birliği gemiye saldıramaz; nakliyedeki birlik sadece karaya çıkarma saldırısı yapar
-  if ((isNaval(d) || d.emb) && !isNaval(a) && !ranged) return false;
-  if (a.emb && !cd.t) return false;
+  // karadaki yakın dövüş birliği gemiye saldıramaz; gemideki her birlik kıyıya da öteki gemilere de saldırır (yakın dövüşçü bordaya atlar)
+  if ((isNaval(d) || d.emb) && !isNaval(a) && !a.emb && !ranged) return false;
   return true;
 }
 /* ıslıklı ok: Mete'nin bu tur vurduğu düşman; işaret atan birliğin kendisine işlemez */
@@ -1133,14 +1132,14 @@ function predict(G, a, d) {
   dmg = Math.max(4, dmg);
   var left = d.hp - dmg, back = 0;
   if (left > 0) {
-    var canBack = !d.emb && !d.build && (dist <= unitRange(G, d)) && !(isNaval(a) && !isNaval(d) && UT[d.type].rng < 2) && !((isNaval(d)) && !isNaval(a) && false);
+    var canBack = !d.build && (dist <= unitRange(G, d)) && !(isNaval(a) && !isNaval(d) && !d.emb && UT[d.type].rng < 2) && !((isNaval(d)) && !isNaval(a) && false);
     if (dist > 1 && UT[d.type].rng < 2) canBack = false;
     if (gA && gA.skill === 'pusu') canBack = false;
     if (canBack) {
       var dd = Object.assign({}, d, { hp: left });
       var A2 = stat(G, dd, 'atk', a, ca, true);
-      // nakliyeden saldıran birlik kendi savunmasının %70'iyle karşılık yer
-      var D2 = a.emb ? stat(G, Object.assign({}, a, { emb: 0 }), 'def', d, ca, false) * 0.7 : stat(G, a, 'def', d, ca, false) * terrainMul(G, ca, a);
+      // nakliyeden saldıran birlik kendi savunmasının %70'iyle ya da geminin savunmasıyla karşılık yer (hangisi iyiyse)
+      var D2 = a.emb ? Math.max(stat(G, a, 'def', d, ca, false), stat(G, Object.assign({}, a, { emb: 0 }), 'def', d, ca, false) * 0.7) : stat(G, a, 'def', d, ca, false) * terrainMul(G, ca, a);
       back = 24 * 0.6 * Math.pow(A2 / Math.max(1, D2), 0.7);
       var ga = genOf(G, a); if (ga && ga.skill === 'kalkan') back *= 0.75;
       if (ga && (ga.skill === 'sizma' || (ga.skill === 'zirh' && dist > 1))) back *= 0.5;

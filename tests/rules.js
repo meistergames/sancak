@@ -94,6 +94,16 @@ const landK = Object.assign({}, boat, { emb: 0 });
 const pe = E.predict(G, boat, shore);
 console.log('  çıkarma hasarı', pe.dmg.toFixed(1));
 E.attack(G, boat, shore, null); assert(boat.emb === 1, 'gemide kalmalı');
+{ // gemi gemiye: her tür saldırır, saldırıya uğrayan karşılık verir; karadaki yaya gemiye saldıramaz
+  const g = fresh(), s1 = g.cells.find(x => !x.t && x.nb.some(j => !g.cells[j].t)), s2 = s1.nb.find(j => !g.cells[j].t);
+  for (const t of ['kilic', 'atli', 'okcu', 'ozel']) for (const foeT of ['kilic', 'kadirga']) {
+    g.units = []; const x = add(g, P, t, s1.i), y = add(g, enemyF, foeT, s2); x.emb = 1; if (foeT === 'kilic') y.emb = 1;
+    assert(E.canAttack(g, x, y) && E.canAttack(g, y, x), 'gemideki birlik gemiyle savaşabilmeli: ' + t + ' ' + foeT);
+    assert(E.predict(g, x, y).back > 0 && E.predict(g, y, x).back > 0, 'gemiler karşılık vermeli: ' + t + ' ' + foeT);
+  }
+  const shoreC = g.cells.find(x => x.t && x.nb.some(j => !g.cells[j].t)), w = shoreC.nb.find(j => !g.cells[j].t); g.units = [];
+  const l = add(g, P, 'kilic', shoreC.i), b = add(g, enemyF, 'kilic', w); b.emb = 1; assert(!E.canAttack(g, l, b), 'karadaki yaya gemiye saldıramaz');
+}
 console.log('✓ nakliyeden saldırı');
 // 9) ordu sınırı
 G = fresh(); G.factions[P].gold = 9999; G.factions[P].iron = 99;

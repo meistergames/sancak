@@ -55,7 +55,7 @@ function drawAttack(a, now, G, s) {
       [[0.2, 'rgba(255,255,255,.28)'], [0.09, '#fffdf2']].forEach(function (z) { ctx.beginPath(); ctx.arc(cx - ux * s * 0.35, cy - uy * s * 0.35, s * 0.62, Math.min(th, th0), Math.max(th, th0)); ctx.lineWidth = s * z[0] * (1 - t * 0.7); ctx.strokeStyle = z[1]; ctx.globalAlpha = 1 - t * t; ctx.stroke(); }); ctx.globalAlpha = 1;
       for (i = 0; i < 6; i++) { var a4 = eRnd(seed + i + n * 20) * 6.3, d4 = s * 0.42 * t; eLn(cx + Math.cos(a4) * d4 * 0.6, cy + Math.sin(a4) * d4 * 0.6, cx + Math.cos(a4) * d4, cy + Math.sin(a4) * d4, Math.max(1, s * 0.03), 'rgba(255,222,140,' + (1 - t).toFixed(2) + ')'); }
     });
-    if (k > 0.2) eDust(p1.x, p1.y, s * 0.85, (k - 0.2) / 0.8, seed);
+    if (k > 0.2) sea ? eSplash(p1.x, p1.y, s * 0.7, (k - 0.2) / 0.8) : eDust(p1.x, p1.y, s * 0.85, (k - 0.2) / 0.8, seed);
   }
   ctx.restore();
 }
