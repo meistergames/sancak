@@ -348,6 +348,7 @@ function newGame(o) {
   G.factions.forEach(function (f, fi) {
     var h = handi(M, f.id); if (h <= 0) return;
     f.gold += 25 * h;
+    if (h >= 6) G.cells.forEach(function (c) { if (c.f === fi && c.t >= 3) c.lv = Math.min(c.t === 3 ? 5 : 4, c.lv + 1); }); // her yanı düşman olan ülke sağlam surlarla başlar
     var bases = G.cells.filter(function (c) { return c.f === fi && c.t >= 3; });
     for (var k = 0; k < Math.round(h); k++) {
       // ordu sınırında en az 3 kişilik yer kalsın ki ilk tur asker alınabilsin; kalanı altın olarak verilir
