@@ -6,7 +6,7 @@ def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def band(x,a,b,s): return ss(a-s,a+s,x)*(1-ss(b-s,b+s,x))
 ear=(X>.70)&(Y>7.65)&(Y<8.32)&(Z>.05)&(Z<.8)
 lip=ss(1,.75,np.sqrt((X/.29)**2+((Y-7.465)/.105)**2))*(Z>1.3)
-browy=8.27+.065*np.sin(np.clip((X-.08)/.42,0,1)*2.4)-.05*np.clip((X-.35)/.2,0,1)
+browy=8.225+.060*np.sin(np.clip((X-.06)/.44,0,1)*2.5)-.045*np.clip((X-.36)/.2,0,1)
 brow=band(X,.10,.50,.03)*ss(.052,.012,np.abs(Y-browy))*(Z>.9)
 must=ss(.42,.30,X)*band(Y+.25*X,7.555,7.66,.02)*(Z>1.2)
 cheek=np.interp(X,[0,.27,.36,.50,.62,.70,.85],[7.33,7.36,7.50,7.62,7.85,8.15,8.2])
@@ -167,7 +167,7 @@ exec(open('/tmp/por/chars.py').read())
 def build(id,c,res=512,spp=72,out='/tmp/por/raw'):
     global rng; rng=np.random.default_rng(abs(hash(id))%9999 if 0 else sum(map(ord,id)))
     reset(); p=P(); p.c=c
-    ex=list(c.get('x',()))+[('eyebrows/eyebrows-angle-down',c.get('stern',.5)*.7),('eyes/*-eye-height2-decr',c.get('squint',.35)),('mouth/mouth-angles-down',.25)]
+    ex=list(c.get('x',()))+[('eyebrows/eyebrows-angle-down',c.get('stern',.5)*.7),('eyes/*-eye-height2-decr',.15+.5*c.get('squint',.35)),('expression/units/caucasian/eye-left-closure',-.03+.13*c.get('squint',.35)),('expression/units/caucasian/eye-right-closure',-.03+.13*c.get('squint',.35)),('expression/units/caucasian/eye-left-slit',.06),('expression/units/caucasian/eye-right-slit',.06),('expression/units/caucasian/eyebrows-left-down',.30+.45*c.get('stern',.5)),('expression/units/caucasian/eyebrows-right-down',.30+.45*c.get('stern',.5)),('mouth/mouth-angles-down',.25)]
     p.V=V=shape(c.get('race',(1,0,0)),c.get('old',.35),c.get('mus',.7),c.get('fat',.2),ex)
     le,re=center(V,'helper-l-eye'),center(V,'helper-r-eye'); p.ey=le[1]; p.dy=center(V,'joint-neck')[1]-center(REF,'joint-neck')[1]; p.nc=center(V,'joint-neck'); hat_frame(p)
     bi=np.array(sorted({i for f in F['body'] for i in f})); ch=V[bi]
@@ -192,9 +192,9 @@ def build(id,c,res=512,spp=72,out='/tmp/por/raw'):
     # gözler
     cam=c.get('cam',(-2.9,-13.2,p.ey-.15)); cm=np.array([cam[0],cam[2],-cam[1]])
     for e,ce in (('l',le),('r',re)):
-        i,f=sub_mesh(V,F[f'helper-{e}-eye']); q=V[i]-ce; R=np.linalg.norm(q,axis=1).max(); gz=(cm-ce)/np.linalg.norm(cm-ce)*.62+np.array([0,0,1])*.38; gz/=np.linalg.norm(gz); co=q@gz/np.linalg.norm(q,axis=1)
-        E=N('goz'); an=E.n('VectorMath',operation='DOT_PRODUCT'); nm=E.n('VectorMath',operation='NORMALIZE'); sb=E.n('VectorMath',operation='SUBTRACT'); E.set(sb,0,E.pos()); E.set(sb,1,tuple(B(ce))); E.set(nm,0,sb.outputs[0]); E.set(an,0,nm.outputs[0]); E.set(an,1,tuple(B(gz))); d=an.outputs['Value']; ic=srgb(c.get('eye','#4a2f1a'))
-        col=E.mix(E.ramp(d,.865,.885),(.62,.55,.50,1),tuple([x*.25 for x in ic[:3]]+[1])); col=E.mix(E.ramp(d,.89,.93),col,ic); col=E.mix(E.ramp(d,.972,.978),col,(.003,.003,.003,1)); E.P(Base_Color=col,Roughness=.06,Coat_Weight=1.); mesh('goz',B(V[i]),f,E.m,sub=2)
+        i,f=sub_mesh(V,F[f'helper-{e}-eye']); q=V[i]-ce; R=np.linalg.norm(q,axis=1).max(); gz=(cm-ce)/np.linalg.norm(cm-ce)*.80+np.array([0,0,1])*.20; gz/=np.linalg.norm(gz); co=q@gz/np.linalg.norm(q,axis=1)
+        E=N('goz'); an=E.n('VectorMath',operation='DOT_PRODUCT'); nm=E.n('VectorMath',operation='NORMALIZE'); sb=E.n('VectorMath',operation='SUBTRACT'); E.set(sb,0,E.pos()); E.set(sb,1,tuple(B(ce))); E.set(nm,0,sb.outputs[0]); E.set(an,0,nm.outputs[0]); E.set(an,1,tuple(B(gz))); d=an.outputs['Value']; ic=tuple([min(1,x*1.7) for x in srgb(c.get('eye','#4a2f1a'))[:3]]+[1])
+        col=E.mix(E.ramp(d,.785,.815),(.40,.34,.30,1),tuple([x*.25 for x in ic[:3]]+[1])); col=E.mix(E.ramp(d,.82,.90),col,ic); col=E.mix(E.ramp(d,.955,.966),col,(.003,.003,.003,1)); up=E.n('SeparateXYZ'); E.set(up,0,nm.outputs[0]); col=E.mix(E.ramp(up.outputs[2],.10,.50),col,(.02,.012,.010,1)); E.P(Base_Color=col,Roughness=.06,Coat_Weight=1.); mesh('goz',B(V[i]),f,E.m,sub=2)
     hair=c.get('hair','#2a1d14'); HM=hairmat(hair)
     def grow(w,n,dirf,L,**k):
         P0,Nn,t,bc=sample(HV,HT,w,n)
